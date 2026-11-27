@@ -32,15 +32,15 @@
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         {% if page > 1 %}
-          <a class="btn btn-soft" href="{{ url_for('dashboard_pending_active', page=1) }}">« Primera</a>
-          <a class="btn btn-soft" href="{{ url_for('dashboard_pending_active', page=page-1) }}">‹ Anterior</a>
+          <a class="btn btn-soft" href="{{ url_for(list_endpoint, page=1) }}">« Primera</a>
+          <a class="btn btn-soft" href="{{ url_for(list_endpoint, page=page-1) }}">‹ Anterior</a>
         {% else %}
           <span class="btn btn-soft disabled">« Primera</span>
           <span class="btn btn-soft disabled">‹ Anterior</span>
         {% endif %}
         {% if page < pages %}
-          <a class="btn btn-soft" href="{{ url_for('dashboard_pending_active', page=page+1) }}">Siguiente ›</a>
-          <a class="btn btn-soft" href="{{ url_for('dashboard_pending_active', page=pages) }}">Última »</a>
+          <a class="btn btn-soft" href="{{ url_for(list_endpoint, page=page+1) }}">Siguiente ›</a>
+          <a class="btn btn-soft" href="{{ url_for(list_endpoint, page=pages) }}">Última »</a>
         {% else %}
           <span class="btn btn-soft disabled">Siguiente ›</span>
           <span class="btn btn-soft disabled">Última »</span>

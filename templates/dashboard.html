@@ -40,6 +40,14 @@
       color: #fff;
       font-weight: 700;
     }
+    .db-section-title {
+      margin: 0 0 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      color: #5f6f86;
+    }
     .db-kpis {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -55,8 +63,13 @@
       gap: 8px;
       align-items: stretch;
     }
+    .db-kpi.warn {
+      border-color: #f5b4b4;
+      background: #fff7f7;
+    }
     .db-kpi-bar {
       width: 8px;
+      flex: 0 0 8px;
       border-radius: 8px;
     }
     .db-kpi-label {
@@ -70,14 +83,33 @@
       line-height: 1;
       color: #132038;
     }
+    .db-kpi-unit {
+      font-size: 1rem;
+      font-weight: 400;
+    }
     .db-kpi-meta {
       margin-top: 5px;
       font-size: 0.8rem;
+      color: #5f6f86;
+      line-height: 1.3;
     }
     .db-kpi-link {
       color: #12324a;
       text-decoration: underline;
       text-underline-offset: 3px;
+    }
+    .db-up { color: #15803d; font-weight: 700; }
+    .db-down { color: #b91c1c; font-weight: 700; }
+    .db-secondary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 18px;
+      margin: -4px 0 16px;
+      font-size: 0.9rem;
+      color: #5f6f86;
+    }
+    .db-secondary strong {
+      color: #132038;
     }
     .db-main {
       display: grid;
@@ -137,18 +169,34 @@
       display: block;
     }
     .db-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 16px;
       margin-top: 8px;
       font-size: 0.9rem;
       color: #6b7280;
     }
+    .db-swatch {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      vertical-align: -1px;
+      margin-right: 4px;
+    }
+    .db-swatch-line {
+      height: 3px;
+      vertical-align: 3px;
+      border-radius: 2px;
+    }
     .db-bottom-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 14px;
     }
     .db-project-row {
       display: grid;
-      grid-template-columns: 110px 1fr auto;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
       gap: 10px;
       align-items: center;
       margin-bottom: 10px;
@@ -156,16 +204,24 @@
     .db-project-row:last-child {
       margin-bottom: 0;
     }
+    .db-project-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
     .db-bar-bg {
       background: #e8edf3;
       border-radius: 8px;
-      height: 28px;
+      height: 22px;
       overflow: hidden;
     }
     .db-bar-fill {
       height: 100%;
       background: #2bbf60;
       border-radius: 8px;
+    }
+    .db-bar-fill.weekday {
+      background: #0ea5e9;
     }
     .db-tag-list {
       display: flex;
@@ -175,9 +231,14 @@
     .db-tag {
       border-radius: 14px;
       padding: 8px 14px;
-      font-size: 1.05rem;
+      font-size: 1rem;
       font-weight: 600;
       line-height: 1;
+    }
+    .db-tag-count {
+      font-weight: 400;
+      opacity: .75;
+      margin-left: 4px;
     }
     .db-tag-0 { background: #dbeafe; color: #1e40af; }
     .db-tag-1 { background: #fee2e2; color: #b91c1c; }
@@ -185,24 +246,6 @@
     .db-tag-3 { background: #fef3c7; color: #92400e; }
     .db-tag-4 { background: #ede9fe; color: #5b21b6; }
     .db-tag-5 { background: #fde68a; color: #78350f; }
-
-    .db-check-wrap {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-
-    .db-priority-bar {
-      width: 4px;
-      min-height: 22px;
-      border-radius: 999px;
-      flex: 0 0 4px;
-    }
-
-    .db-priority-1 { background: #d9534f; }
-    .db-priority-2 { background: #f0ad4e; }
-    .db-priority-3 { background: #5cb85c; }
 
     @media (max-width: 1100px) {
       .db-kpis {
@@ -225,98 +268,143 @@
       .db-focus-grid {
         grid-template-columns: 1fr;
       }
-      .db-project-row {
-        grid-template-columns: 1fr;
-      }
     }
   </style>
 
   <div class="db-header">
     <div class="db-title">
       <h1>Resumen de Productividad</h1>
-      <p>Seguimiento de completadas, carga por proyecto y tendencias</p>
+      <p>Estado del sistema GTD, completadas y tendencias</p>
     </div>
     <div class="db-period" aria-label="Seleccionar periodo de dashboard">
-      <a class="db-pill {% if period_days == 7 %}active{% endif %}" href="{{ url_for('dashboard', days=7) }}">7d</a>
-      <a class="db-pill {% if period_days == 30 %}active{% endif %}" href="{{ url_for('dashboard', days=30) }}">30d</a>
-      <a class="db-pill {% if period_days == 90 %}active{% endif %}" href="{{ url_for('dashboard', days=90) }}">90d</a>
+      {% for d in period_choices %}
+        <a class="db-pill {% if period_days == d %}active{% endif %}" href="{{ url_for('dashboard', days=d) }}">{{ d }}d</a>
+      {% endfor %}
     </div>
   </div>
 
+  {# ---- Estado GTD ---- #}
+  <h2 class="db-section-title">Estado del sistema</h2>
+  <section class="db-kpis">
+    <article class="db-kpi {% if backlog.inbox > 0 and backlog.inbox_oldest > 2 %}warn{% endif %}">
+      <div class="db-kpi-bar" style="background:#0ea5e9"></div>
+      <div>
+        <div class="db-kpi-label">Inbox</div>
+        <div class="db-kpi-value"><a class="db-kpi-link" href="{{ url_for('inbox_process') }}">{{ backlog.inbox }}</a></div>
+        <div class="db-kpi-meta">
+          {% if backlog.inbox %}La más antigua lleva {{ backlog.inbox_oldest }} días.{% else %}Inbox vacío.{% endif %}
+        </div>
+      </div>
+    </article>
+    <article class="db-kpi {% if backlog.overdue > 0 %}warn{% endif %}">
+      <div class="db-kpi-bar" style="background:#ef4444"></div>
+      <div>
+        <div class="db-kpi-label">Vencidas</div>
+        <div class="db-kpi-value"><a class="db-kpi-link" href="{{ url_for('dashboard_overdue') }}">{{ backlog.overdue }}</a></div>
+        <div class="db-kpi-meta">Pendientes con fecha anterior a hoy.</div>
+      </div>
+    </article>
+    <article class="db-kpi">
+      <div class="db-kpi-bar" style="background:#f97316"></div>
+      <div>
+        <div class="db-kpi-label">Pendientes activas</div>
+        <div class="db-kpi-value"><a class="db-kpi-link" href="{{ url_for('dashboard_pending_active') }}">{{ backlog.pending_active }}</a></div>
+        <div class="db-kpi-meta">Excluye {{ excluded_label }}.</div>
+      </div>
+    </article>
+    <article class="db-kpi {% if health.review_warn %}warn{% endif %}">
+      <div class="db-kpi-bar" style="background:#8b5cf6"></div>
+      <div>
+        <div class="db-kpi-label">Revisión semanal</div>
+        <div class="db-kpi-value">
+          <a class="db-kpi-link" href="{{ url_for('review') }}">
+            {% if health.review_days is none %}—{% else %}{{ health.review_days }}<span class="db-kpi-unit">d</span>{% endif %}
+          </a>
+        </div>
+        <div class="db-kpi-meta">
+          {% if health.review_days is none %}Aún no has terminado ninguna.{% else %}Días desde la última terminada.{% endif %}
+          {% if health.review_in_progress %}Hay una en curso.{% endif %}
+        </div>
+      </div>
+    </article>
+    <article class="db-kpi {% if health.without_next_action or health.stalled %}warn{% endif %}">
+      <div class="db-kpi-bar" style="background:#334155"></div>
+      <div>
+        <div class="db-kpi-label">Proyectos activos</div>
+        <div class="db-kpi-value"><a class="db-kpi-link" href="{{ url_for('projects', status='active', scope='dashboard_active') }}">{{ inventory.active_projects }}</a></div>
+        <div class="db-kpi-meta">
+          <a href="{{ url_for('review') }}">{{ health.without_next_action }} sin siguiente acción · {{ health.stalled }} estancados</a>
+          (&gt;{{ health.stalled_days }}d sin actividad)
+        </div>
+      </div>
+    </article>
+  </section>
+
+  {# ---- Productividad ---- #}
+  <h2 class="db-section-title">Completadas</h2>
   <section class="db-kpis">
     <article class="db-kpi">
       <div class="db-kpi-bar" style="background:#0ea5e9"></div>
       <div>
-        <div class="db-kpi-label">Completadas hoy</div>
-        <div class="db-kpi-value"><a class="db-kpi-link" href="{{ url_for('dashboard_completed', period='today') }}">{{ stats.comp_today }}</a></div>
+        <div class="db-kpi-label">Hoy</div>
+        <div class="db-kpi-value"><a class="db-kpi-link" href="{{ url_for('dashboard_completed', period='today') }}">{{ comp.today }}</a></div>
       </div>
     </article>
     <article class="db-kpi">
       <div class="db-kpi-bar" style="background:#06b6d4"></div>
       <div>
-        <div class="db-kpi-label">Completadas semana</div>
-        <div class="db-kpi-value"><a class="db-kpi-link" href="{{ url_for('dashboard_completed', period='week') }}">{{ stats.comp_week }}</a></div>
+        <div class="db-kpi-label">Esta semana</div>
+        <div class="db-kpi-value"><a class="db-kpi-link" href="{{ url_for('dashboard_completed', period='week') }}">{{ comp.week }}</a></div>
       </div>
     </article>
     <article class="db-kpi">
       <div class="db-kpi-bar" style="background:#8b5cf6"></div>
       <div>
-        <div class="db-kpi-label">Completadas mes</div>
-        <div class="db-kpi-value"><a class="db-kpi-link" href="{{ url_for('dashboard_completed', period='month') }}">{{ stats.comp_month }}</a></div>
+        <div class="db-kpi-label">Este mes</div>
+        <div class="db-kpi-value"><a class="db-kpi-link" href="{{ url_for('dashboard_completed', period='month') }}">{{ comp.month }}</a></div>
       </div>
     </article>
     <article class="db-kpi">
       <div class="db-kpi-bar" style="background:#22c55e"></div>
       <div>
-        <div class="db-kpi-label">Completadas {{ period_days }}d</div>
-        <div class="db-kpi-value">{{ stats.comp_period }}</div>
+        <div class="db-kpi-label">Últimos {{ period_days }}d</div>
+        <div class="db-kpi-value"><a class="db-kpi-link" href="{{ url_for('dashboard_completed', period='days', days=period_days) }}">{{ comp.period }}</a></div>
+        <div class="db-kpi-meta">
+          {% if comp.period_delta is not none %}
+            <span class="{{ 'db-up' if comp.period_delta >= 0 else 'db-down' }}">{{ '▲' if comp.period_delta >= 0 else '▼' }} {{ comp.period_delta|abs }}%</span>
+            vs {{ period_days }}d anteriores ({{ comp.prev_period }}).
+          {% else %}
+            Sin datos del periodo anterior.
+          {% endif %}
+          {{ comp.period_oneoff }} puntuales · {{ comp.period_recurring }} periódicas.
+        </div>
       </div>
     </article>
     <article class="db-kpi">
       <div class="db-kpi-bar" style="background:#f59e0b"></div>
       <div>
         <div class="db-kpi-label">Tasa de cierre</div>
-        <div class="db-kpi-value">{{ stats.close_rate }}%</div>
-        <div class="db-kpi-meta">Cerradas/Creadas en el período</div>
-      </div>
-    </article>
-    <article class="db-kpi">
-      <div class="db-kpi-bar" style="background:#ef4444"></div>
-      <div>
-        <div class="db-kpi-label">Pendientes activas</div>
-        <div class="db-kpi-value"><a class="db-kpi-link" href="{{ url_for('dashboard_pending_active') }}">{{ stats.pending_active }}</a></div>
-      </div>
-    </article>
-    <article class="db-kpi">
-      <div class="db-kpi-bar" style="background:#6b7280"></div>
-      <div>
-        <div class="db-kpi-label">En papelera</div>
-        <div class="db-kpi-value">{{ stats.trash_tasks }}</div>
-      </div>
-    </article>
-    <article class="db-kpi">
-      <div class="db-kpi-bar" style="background:#7c3aed"></div>
-      <div>
-        <div class="db-kpi-label">Tareas archivadas</div>
-        <div class="db-kpi-value">{{ stats.archived_tasks }}</div>
-      </div>
-    </article>
-    <article class="db-kpi">
-      <div class="db-kpi-bar" style="background:#334155"></div>
-      <div>
-        <div class="db-kpi-label">Proyectos activos</div>
-        <div class="db-kpi-value"><a class="db-kpi-link" href="{{ url_for('projects', status='active', scope='dashboard_active') }}">{{ stats.projects }}</a></div>
-        <div class="db-kpi-meta">Excluye Rutinas, Agenda, Sometime, ADTV y Seguimiento.</div>
-      </div>
-    </article>
-    <article class="db-kpi">
-      <div class="db-kpi-bar" style="background:#475569"></div>
-      <div>
-        <div class="db-kpi-label">Proyectos archivados</div>
-        <div class="db-kpi-value">{{ stats.archived_projects }}</div>
+        <div class="db-kpi-value">{{ close_rate }}%</div>
+        <div class="db-kpi-meta">
+          {{ comp.period_oneoff }} cerradas / {{ created_period }} creadas (solo puntuales).
+          Flujo neto:
+          {% if net_flow > 0 %}<span class="db-down">+{{ net_flow }}</span> (la lista crece)
+          {% elif net_flow < 0 %}<span class="db-up">{{ net_flow }}</span> (la lista baja)
+          {% else %}0{% endif %}
+        </div>
       </div>
     </article>
   </section>
+
+  <div class="db-secondary">
+    <span>En espera:
+      {% if waiting.tag_id %}<a href="{{ url_for('tag_detail', tag_id=waiting.tag_id) }}"><strong>{{ waiting.count }}</strong></a>{% else %}<strong>{{ waiting.count }}</strong>{% endif %}
+      {% if waiting.count %}(la más antigua, {{ waiting.oldest }}d){% endif %}
+    </span>
+    <span>Papelera: <a href="{{ url_for('trash_view') }}"><strong>{{ inventory.trash_tasks }}</strong></a></span>
+    <span>Tareas archivadas: <a href="{{ url_for('archive_view') }}"><strong>{{ inventory.archived_tasks }}</strong></a></span>
+    <span>Proyectos archivados: <a href="{{ url_for('projects', status='archived') }}"><strong>{{ inventory.archived_projects }}</strong></a></span>
+  </div>
 
   <section class="db-main">
     <article class="db-card">
@@ -324,38 +412,38 @@
       <div class="db-focus-grid">
         <div class="db-focus-item">
           <div class="db-focus-label">Proyectos tocados hoy</div>
-          <div class="db-focus-value">{{ focus.projects_today }}</div>
-          <div class="db-focus-meta">Cuenta proyectos con cierres hoy. Inbox se agrupa como un contexto adicional.</div>
+          <div class="db-focus-value">{{ comp.projects_today }}</div>
+          <div class="db-focus-meta">Proyectos con cierres hoy. Las tareas sin proyecto cuentan como uno más.</div>
         </div>
         <div class="db-focus-item">
           <div class="db-focus-label">Edad media de pendientes</div>
-          <div class="db-focus-value">{{ focus.pending_age_avg }}d</div>
-          <div class="db-focus-meta">La más antigua lleva {{ focus.pending_age_oldest }} días abierta.</div>
+          <div class="db-focus-value">{{ backlog.age_avg }}d</div>
+          <div class="db-focus-meta">La más antigua lleva {{ backlog.age_max }} días abierta. Pendientes activas sin periódicas.</div>
         </div>
         <div class="db-focus-item">
           <div class="db-focus-label">Hábitos de hoy</div>
-          <div class="db-focus-value">{{ focus.habits_done_today }}/{{ focus.habits_planned_today }}</div>
-          <div class="db-focus-meta">Cumplimiento del {{ focus.habits_rate }}% sobre hábitos previstos hoy.</div>
+          <div class="db-focus-value">{{ habits.done }}/{{ habits.planned }}</div>
+          <div class="db-focus-meta">Cumplimiento del {{ habits.rate }}% sobre hábitos previstos hoy.</div>
         </div>
         <div class="db-focus-item">
           <div class="db-focus-label">Trabajo con proyecto</div>
-          <div class="db-focus-value">{{ focus.structured_share }}%</div>
-          <div class="db-focus-meta">{{ focus.structured_active }} activas con proyecto frente a {{ focus.reactive_active }} sin proyecto.</div>
+          <div class="db-focus-value">{{ backlog.structured_share }}%</div>
+          <div class="db-focus-meta">{{ backlog.structured }} pendientes activas con proyecto frente a {{ backlog.reactive }} sin proyecto.</div>
         </div>
         <div class="db-focus-item">
           <div class="db-focus-label">Tiempo medio hasta completar</div>
-          <div class="db-focus-value">{{ focus.avg_completion_days }}d</div>
-          <div class="db-focus-meta">Media días desde creación hasta cierre en los últimos {{ period_days }}d.</div>
+          <div class="db-focus-value">{{ comp.avg_lead_days }}d</div>
+          <div class="db-focus-meta">Días desde creación hasta cierre de las tareas puntuales de los últimos {{ period_days }}d.</div>
         </div>
         <div class="db-focus-item">
-          <div class="db-focus-label">Rescate de overdue</div>
-          <div class="db-focus-value">{{ focus.overdue_rescue_today }} <span style="font-size:1rem; font-weight:400;">hoy</span></div>
-          <div class="db-focus-meta">{{ focus.overdue_rescue_week }} tareas vencidas cerradas esta semana.</div>
+          <div class="db-focus-label">Rescate de vencidas</div>
+          <div class="db-focus-value">{{ comp.rescue_today }} <span style="font-size:1rem; font-weight:400;">hoy</span></div>
+          <div class="db-focus-meta">{{ comp.rescue_week }} cierres de tareas ya vencidas esta semana (incluye periódicas atrasadas).</div>
         </div>
         <div class="db-focus-item">
-          <div class="db-focus-label">Completadas estructuradas</div>
-          <div class="db-focus-value">{{ focus.comp_project_share }}%</div>
-          <div class="db-focus-meta">{{ focus.comp_with_project }} de {{ focus.comp_total_week }} completadas esta semana tenían proyecto.</div>
+          <div class="db-focus-label">Completadas con proyecto</div>
+          <div class="db-focus-value">{{ comp.week_project_share }}%</div>
+          <div class="db-focus-meta">{{ comp.week_with_project }} de {{ comp.week }} completadas esta semana tenían proyecto.</div>
         </div>
       </div>
     </article>
@@ -363,33 +451,41 @@
     <article class="db-card">
       <h2>Tendencia diaria de tareas completadas</h2>
       <div class="db-chart-wrap">
-        <svg viewBox="0 0 920 230" role="img" aria-label="Gráfico de tendencia diaria de tareas completadas">
-          {% for y in y_grid %}
-            <line x1="32" y1="{{ y }}" x2="912" y2="{{ y }}" stroke="#e4ebf3" stroke-width="1" />
+        <svg viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img" aria-label="Gráfico de tareas completadas por día en los últimos {{ period_days }} días">
+          {% for t in chart.y_ticks %}
+            <line x1="{{ chart.pad_l }}" y1="{{ t.y }}" x2="{{ chart.right }}" y2="{{ t.y }}" stroke="{{ '#c8d4e3' if loop.first else '#e4ebf3' }}" stroke-width="1" />
+            <text x="{{ chart.pad_l - 6 }}" y="{{ t.y + 4 }}" text-anchor="end" fill="#64748b" font-size="11">{{ t.label }}</text>
           {% endfor %}
-          <line x1="32" y1="{{ axis_y }}" x2="912" y2="{{ axis_y }}" stroke="#c8d4e3" stroke-width="1.5" />
-          {% for t in x_ticks %}
-            <line x1="{{ t.x }}" y1="{{ axis_y }}" x2="{{ t.x }}" y2="{{ axis_y + 6 }}" stroke="#9eb1c8" stroke-width="1" />
-            <text x="{{ t.x }}" y="{{ axis_y + 20 }}" text-anchor="middle" fill="#64748b" font-size="11">{{ t.label }}</text>
+          {% for b in chart.bars %}
+            <g>
+              <title>{{ b.label }}: {{ b.total }} completadas ({{ b.oneoff }} puntuales, {{ b.rec }} periódicas) · media 7d {{ b.avg }}</title>
+              <rect x="{{ b.x }}" y="{{ chart.y_ticks[-1].y }}" width="{{ b.w }}" height="{{ chart.axis_y - chart.y_ticks[-1].y }}" fill="transparent" />
+              {% if b.oneoff %}<rect x="{{ b.x }}" y="{{ b.oneoff_y }}" width="{{ b.w }}" height="{{ b.oneoff_h }}" fill="#0ea5e9" rx="1.5" />{% endif %}
+              {% if b.rec %}<rect x="{{ b.x }}" y="{{ b.rec_y }}" width="{{ b.w }}" height="{{ b.rec_h }}" fill="#a78bfa" rx="1.5" />{% endif %}
+            </g>
           {% endfor %}
-          <polyline fill="none" stroke="#0ea5e9" stroke-width="4" points="{{ trend_polyline }}" stroke-linecap="round" stroke-linejoin="round" />
-          {% for p in trend_points %}
-            <circle cx="{{ p.x }}" cy="{{ p.y }}" r="4.2" fill="#fff" stroke="#0ea5e9" stroke-width="2">
-              <title>{{ p.label }}: {{ p.value }} completadas</title>
-            </circle>
+          <polyline fill="none" stroke="#f59e0b" stroke-width="2.5" points="{{ chart.avg_polyline }}" stroke-linecap="round" stroke-linejoin="round" pointer-events="none" />
+          {% for t in chart.x_ticks %}
+            <line x1="{{ t.x }}" y1="{{ chart.axis_y }}" x2="{{ t.x }}" y2="{{ chart.axis_y + 6 }}" stroke="#9eb1c8" stroke-width="1" />
+            <text x="{{ t.x }}" y="{{ chart.axis_y + 20 }}" text-anchor="middle" fill="#64748b" font-size="11">{{ t.label }}</text>
           {% endfor %}
         </svg>
       </div>
-      <div class="db-legend">Máximo diario en el período: {{ trend_max }}</div>
+      <div class="db-legend">
+        <span><span class="db-swatch" style="background:#0ea5e9"></span>Puntuales</span>
+        <span><span class="db-swatch" style="background:#a78bfa"></span>Periódicas</span>
+        <span><span class="db-swatch db-swatch-line" style="background:#f59e0b"></span>Media móvil 7 días</span>
+        <span>Máximo diario: {{ chart.max_day }}</span>
+      </div>
     </article>
 
     <div class="db-bottom-grid">
       <article class="db-card">
         <h2>Completadas por proyecto</h2>
-        {% if completed_by_project %}
-          {% for p in completed_by_project %}
+        {% if comp.top_projects %}
+          {% for p in comp.top_projects %}
             <div class="db-project-row">
-              <div>
+              <div class="db-project-name" title="{{ p.name }}">
                 {% if p.id %}
                   <a href="{{ url_for('project_detail', project_id=p.id) }}">{{ p.name }}</a>
                 {% else %}
@@ -408,11 +504,24 @@
       </article>
 
       <article class="db-card">
+        <h2>Completadas por día de la semana</h2>
+        {% for w in weekday_rows %}
+          <div class="db-project-row">
+            <div>{{ w.label }}</div>
+            <div class="db-bar-bg">
+              <div class="db-bar-fill weekday" data-pct="{{ w.pct }}"></div>
+            </div>
+            <strong>{{ w.c }}</strong>
+          </div>
+        {% endfor %}
+      </article>
+
+      <article class="db-card">
         <h2>Etiquetas más usadas</h2>
         {% if top_tags %}
           <div class="db-tag-list">
             {% for tag in top_tags %}
-              <a class="db-tag db-tag-{{ loop.index0 % 6 }}" href="{{ url_for('tag_detail', tag_id=tag.id) }}">@{{ tag.name }}</a>
+              <a class="db-tag db-tag-{{ loop.index0 % 6 }}" href="{{ url_for('tag_detail', tag_id=tag.id) }}">@{{ tag.name }}<span class="db-tag-count">{{ tag.c }}</span></a>
             {% endfor %}
           </div>
         {% else %}

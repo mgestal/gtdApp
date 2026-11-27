@@ -313,8 +313,10 @@
       <div class="list-row">
         <div>
           <div style="font-weight:600;">Dashboard</div>
-          <div class="hint">Resumen ejecutivo de tareas abiertas, completadas y próximos vencimientos.</div>
-          <div class="hint">Ejemplo: comprobar cuántas tareas completaste esta semana y qué vence en 7 días.</div>
+          <div class="hint">Resumen del sistema y de la productividad. Arriba, el <b>estado del sistema</b>: elementos en el Inbox (y antigüedad del más viejo), tareas <b>vencidas</b>, pendientes activas, días desde la última <b>revisión semanal</b> y proyectos activos con cuántos no tienen NextAction o están estancados. Las tarjetas que piden atención se resaltan en rojo.</div>
+          <div class="hint">Debajo, las <b>completadas</b> de hoy, la semana, el mes y el periodo elegido (7, 30 o 90 días) comparadas con el periodo anterior. Cada ejecución de una tarea periódica cuenta como una completada. La <b>tasa de cierre</b> usa solo tareas puntuales (cerradas / creadas) y el <b>flujo neto</b> indica si la lista crece o baja.</div>
+          <div class="hint">La gráfica diaria separa puntuales y periódicas y añade la media móvil de 7 días. También verás las completadas por proyecto, por día de la semana y las etiquetas más usadas. Pulsa los números para ver el listado de tareas.</div>
+          <div class="hint">Ejemplo: antes de la revisión semanal, comprobar si el Inbox está vacío, cuántas tareas vencidas quedan y si este mes cierras más de lo que entra.</div>
         </div>
       </div>
       <div class="list-row">
@@ -378,7 +380,12 @@
         <div style="font-weight:600;">Avisos automáticos por etiqueta (@{{ R_TAG.following }} y @{{ R_TAG.agenda }})</div>
         <div class="hint">Las tareas pendientes con la etiqueta <strong>{{ R_TAG.following }}</strong> o <strong>{{ R_TAG.agenda }}</strong> (o un alias configurado) avisan solas, sin crear recordatorios: al menos 10 minutos antes de la hora de la tarea (en la pasada del proceso de avisos, cada 15 minutos, anterior a ese momento; p. ej. una tarea a las 10:30 avisa a las 10:15) o, si no tiene hora, el día de su fecha a la hora indicada para esa etiqueta.</div>
         <div class="hint">En <strong>Admin → Notificaciones → Avisos automáticos por etiqueta</strong> activa o desactiva cada una con su interruptor y elige dónde avisar: <strong>Telegram</strong>, <strong>Navegador</strong> (dispositivos activos) y/o <strong>App</strong> (la campana). Por defecto {{ R_TAG.following }} está activada y {{ R_TAG.agenda }} desactivada.</div>
-        <div class="hint">Se envían dentro del horario de notificaciones (si cae fuera, al abrirse la franja, hasta 24 horas después). Cada fecha se avisa una sola vez; si pospones la tarea, volverá a avisar en la nueva fecha. Las tareas completadas o archivadas no avisan. En la campana aparecen como «👀 {{ R_TAG.following }} · tarea» o «📅 {{ R_TAG.agenda }} · tarea» y se marcan como leídas igual que los recordatorios.</div>
+        <div class="hint">Se envían dentro del horario de notificaciones (si cae fuera, al abrirse la franja, hasta 24 horas después). Cada fecha se avisa una sola vez; si pospones la tarea, volverá a avisar en la nueva fecha. Las tareas completadas o archivadas no avisan. En la campana aparecen con el título de la tarea, como los recordatorios, y se marcan como leídas igual que ellos.</div>
+      </div></div>
+      <div class="list-row"><div>
+        <div style="font-weight:600;">Campana de notificaciones 🔔</div>
+        <div class="hint">Cada aviso enviado muestra el título de la tarea, su fecha y hora, la fecha y hora del aviso y si está leído o no. Pulsa un aviso para marcarlo como leído y abrir la tarea, o usa <strong>Marcar todo como leído</strong>.</div>
+        <div class="hint"><strong>Borrar notificaciones</strong> quita de la campana, en todos tus dispositivos, los avisos ya leídos; los no leídos se mantienen. No vuelven a enviarse.</div>
       </div></div>
       <div class="list-row"><div>
         <div style="font-weight:600;">Configurar canales y horario</div>

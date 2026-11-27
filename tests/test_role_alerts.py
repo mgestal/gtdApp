@@ -174,15 +174,24 @@ class BellTests(unittest.TestCase):
         self.assertEqual(items[0]["channels"], ["App", "Telegram", "Navegador: Móvil"])
         self.assertEqual(items[0]["label"], "👀 EnSeguimiento")
 
+    def test_bell_items_exclude_dismissed_and_include_task_date(self):
+        with patch.object(ra, "q", return_value=[]) as query:
+            ra.bell_items(NOW - timedelta(days=1))
+        sql = query.call_args.args[0]
+        self.assertIn("a.dismissed_at_utc IS NULL", sql)
+        self.assertIn("AS due_date", sql)
+        self.assertIn("t.due_time", sql)
+
     def test_history_endpoint_lists_alerts(self):
         alert = {"id": 11, "task_id": 5, "label": "👀 EnSeguimiento", "title": "Llamar al gestor",
-                 "read_at_utc": None, "channels": ["App"], "updated_at_utc": NOW}
+                 "read_at_utc": None, "channels": ["App"], "updated_at_utc": NOW,
+                 "due_date": date(2026, 11, 25), "due_time": None}
         with app.app.test_request_context("/api/notifications"), \
              patch_all("q", return_value=[]), patch_all("bell_items", return_value=[alert]), \
              patch_all("load_config", return_value={"app": {"timezone": "Europe/Madrid"}}):
             data = notifications_views.notification_history().get_json()["notifications"]
         self.assertEqual(data[0]["alert_id"], 11)
-        self.assertEqual(data[0]["title"], "👀 EnSeguimiento · Llamar al gestor")
+        self.assertEqual(data[0]["title"], "Llamar al gestor")
         self.assertEqual((data[0]["read"], data[0]["url"]), (False, "/tasks/5/edit"))
 
     def mark(self, payload, found=True):

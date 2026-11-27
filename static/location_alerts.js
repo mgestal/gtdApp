@@ -11,6 +11,7 @@
   const enable = document.getElementById("location-device-enable");
   const disable = document.getElementById("location-device-disable");
   const readAll = document.getElementById("notification-read-all");
+  const clearRead = document.getElementById("notification-clear");
   const prefix = `gtd_location:${root.dataset.scope}:`;
   const enabledKey = prefix + "enabled";
   const visitedKey = prefix + "visited";
@@ -22,6 +23,7 @@
   let historyVersion = 0;
   let generation = 0;
   let readingAll = false;
+  let clearing = false;
 
   function report(message) {
     status.textContent = message;
@@ -69,6 +71,7 @@
     count.hidden = total === 0;
     toggle.setAttribute("aria-label", `Notificaciones: ${total} pendientes`);
     readAll.disabled = readingAll || total === 0;
+    clearRead.disabled = clearing || !history.some(item => item.read);
     if (pending.length) makeHeading("Por ubicación");
     for (const location of pending) {
       const item = document.createElement("div");
@@ -109,7 +112,7 @@
       });
       const detail = document.createElement("div");
       detail.className = "hint";
-      detail.textContent = `${notification.updated_at} · ${notification.channels.join(", ")}${notification.read ? " · Leída" : ""}`;
+      detail.textContent = `Tarea: ${notification.task_date || "sin fecha"} · Aviso: ${notification.updated_at} · ${notification.read ? "Leída" : "No leída"}`;
       item.appendChild(link);
       item.appendChild(detail);
       list.appendChild(item);
@@ -143,6 +146,17 @@
     if (!response.ok) throw new Error("No se pudo marcar el recordatorio como leído.");
     historyVersion++;
     notification.read = true;
+    render();
+  }
+
+  async function clearReadNotifications() {
+    const response = await fetch(center.dataset.clearUrl, {
+      method: "POST", credentials: "same-origin",
+      headers: {"X-GTD-Notification-CSRF": center.dataset.csrf}
+    });
+    if (!response.ok) throw new Error("No se pudieron borrar las notificaciones leídas.");
+    historyVersion++;
+    history = history.filter(item => !item.read);
     render();
   }
 
@@ -264,6 +278,20 @@
       report(error.message || "No se pudieron marcar todos los avisos.");
     } finally {
       readingAll = false;
+      render();
+    }
+  });
+
+  clearRead.addEventListener("click", async () => {
+    if (clearing) return;
+    clearing = true;
+    clearRead.disabled = true;
+    try {
+      await clearReadNotifications();
+    } catch (error) {
+      report(error.message);
+    } finally {
+      clearing = false;
       render();
     }
   });

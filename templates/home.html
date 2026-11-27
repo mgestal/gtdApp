@@ -23,6 +23,9 @@
       .inbox-quick-row { flex-wrap: wrap; }
       .inbox-quick-row .input { flex: 1 1 100%; }
       .inbox-quick-row .btn { flex: 1 1 0; justify-content: center; }
+      /* Tabla del inbox: la fecha va bajo el título y las acciones no reservan 170px */
+      .inbox-table th.col-actions { width: auto !important; }
+      .inbox-table td { overflow-wrap: anywhere; }
     }
 
     .dnd-drop-active {
@@ -82,14 +85,14 @@
     </div>
 
     {% if inbox and inbox|length > 0 %}
-      <table class="table">
+      <table class="table inbox-table">
         <thead>
           <tr>
             <th style="width:42px;"></th>
             <th>Tarea</th>
             <th>Etiquetas</th>
-            <th>Fecha</th>
-            <th style="width:170px;"></th>
+            <th class="col-date">Fecha</th>
+            <th class="col-actions" style="width:170px;"></th>
           </tr>
         </thead>
         <tbody>
@@ -118,6 +121,12 @@
                      style="text-decoration:none; font-size:0.9rem; opacity:.75;">📍</a>
                 {% endif %}
               </div>
+              {% if t.due_date or t.due_time %}
+                <div class="task-date-mobile">
+                  {% if t.due_date %}{{ t.due_date.strftime('%d-%m-%Y') }}{% endif %}
+                  {% if t.due_time %}{{ t.due_time|hhmm }}{% endif %}
+                </div>
+              {% endif %}
 
               {% if sc.total > 0 %}
                 <div class="muted" style="font-size:12px; margin-top:5px;">
@@ -148,7 +157,7 @@
                 <a class="tagchip taglink" href="{{ url_for('tag_detail', tag_id=tag.id) }}">@{{ tag.name }}</a>
               {% endfor %}
             </td>
-            <td style="text-align:right; white-space:nowrap;">
+            <td class="col-date" style="text-align:right; white-space:nowrap;">
               {% if t.due_date %}
                 {{ t.due_date.strftime('%d-%m-%Y') }}
               {% else %}

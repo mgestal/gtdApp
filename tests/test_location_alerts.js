@@ -21,15 +21,17 @@ const locations = [
   {id: 6, name: "Cerca", latitude: 42, longitude: -8, radius_m: 200, task_ids: [2, 3], url: "/gtd/tags/6"}
 ];
 const reminder = {reminder_id: 7, scheduled_at: "2026-11-11T12:00:00", title: "Recordatorio",
-  channels: ["Telegram", "Navegador: móvil"], updated_at: "11-11-2026 13:00", read: false, url: "/gtd/task/1"};
+  channels: ["Telegram", "Navegador: móvil"], updated_at: "11-11-2026 13:00", read: false, url: "/gtd/task/1",
+  task_date: "12-11-2026 10:00"};
 
 async function run(options = {}) {
   const ids = ["location-alerts", "notification-center", "notification-toggle", "notification-panel",
-    "notification-count", "notification-list", "notification-status", "notification-read-all",
+    "notification-count", "notification-list", "notification-status", "notification-read-all", "notification-clear",
     "location-device-status", "location-device-enable", "location-device-disable"];
   const elements = Object.fromEntries(ids.map(id => [id, element()]));
   elements["location-alerts"].dataset = {url: "/gtd/api/location-alerts", scope: "/gtd/", launchUrl: "/gtd/pwa-launch"};
-  elements["notification-center"].dataset = {historyUrl: "/gtd/api/notifications", readUrl: "/gtd/api/notifications/read", csrf: "token"};
+  elements["notification-center"].dataset = {historyUrl: "/gtd/api/notifications", readUrl: "/gtd/api/notifications/read",
+    clearUrl: "/gtd/api/notifications/clear", csrf: "token"};
   const local = options.local || storage({[prefix + "enabled"]: "1"});
   const session = options.session || storage();
   const calls = {gps: 0, requests: [], errors: [], navigated: null};
@@ -50,6 +52,11 @@ async function run(options = {}) {
     fetch: async (url, config) => {
       calls.requests.push({url, config});
       if (options.fetchError) throw new Error("Sin conexión");
+      if (url.endsWith("/clear")) {
+        if (options.clearError) return {ok: false};
+        state.history = state.history.filter(item => !item.read);
+        return {ok: true};
+      }
       if (url.endsWith("/read")) {
         if (options.readError) return {ok: false};
         const body = JSON.parse(config.body);
@@ -76,7 +83,7 @@ async function run(options = {}) {
   assert.equal(r.elements["notification-count"].hidden, false);
   let list = r.elements["notification-list"].children;
   assert.equal(list[1].children[0].textContent, "@Casa <segura>: 2 tareas nuevas");
-  assert.equal(list[4].children[1].textContent, "11-11-2026 13:00 · Telegram, Navegador: móvil");
+  assert.equal(list[4].children[1].textContent, "Tarea: 12-11-2026 10:00 · Aviso: 11-11-2026 13:00 · No leída");
   await list[4].children[0].click({preventDefault() {}});
   assert.equal(r.calls.navigated, "/gtd/task/1");
   assert.equal(r.elements["notification-count"].textContent, "3");
@@ -129,6 +136,25 @@ async function run(options = {}) {
   const readBodies = r.calls.requests.filter(req => req.url.endsWith("/read")).map(req => JSON.parse(req.config.body));
   assert.deepEqual(readBodies, [{reminder_id: 7, scheduled_at: "2026-11-11T12:00:00"}, {alert_id: 11}]);
   assert.equal(r.elements["notification-count"].textContent, "0");
+
+  // Borrar notificaciones: solo las leídas; sin fecha de tarea se indica «Sin fecha»
+  const readOne = {...reminder, reminder_id: 8, read: true, task_date: null};
+  r = await run({locations: [], history: [reminder, readOne]});
+  list = r.elements["notification-list"].children;
+  assert.equal(list[2].children[1].textContent, "Tarea: sin fecha · Aviso: 11-11-2026 13:00 · Leída");
+  assert.equal(r.elements["notification-clear"].disabled, false);
+  await r.elements["notification-clear"].click();
+  const clearReq = r.calls.requests.find(req => req.url.endsWith("/clear"));
+  assert.equal(clearReq.config.method, "POST");
+  assert.equal(clearReq.config.headers["X-GTD-Notification-CSRF"], "token");
+  list = r.elements["notification-list"].children;
+  assert.equal(list.length, 2);
+  assert.equal(list[1].children[0].textContent, "Recordatorio");
+  assert.equal(r.elements["notification-clear"].disabled, true);
+  r = await run({locations: [], history: [readOne], clearError: true});
+  await r.elements["notification-clear"].click();
+  assert.match(r.elements["notification-status"].textContent, /No se pudieron borrar/);
+  assert.equal(r.elements["notification-list"].children.length, 2);
 
   r = await run({local: storage(), deferred: true, history: []});
   const enabling = r.elements["location-device-enable"].click();

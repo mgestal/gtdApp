@@ -1,7 +1,7 @@
 import unittest
 import os
 import uuid
-from datetime import datetime
+from datetime import date, datetime, time, timedelta
 from unittest.mock import patch
 
 import app as application
@@ -19,7 +19,8 @@ class NotificationCenterTests(unittest.TestCase):
     def test_group_channels_and_devices_by_occurrence(self):
         when = datetime(2026, 11, 11, 12, 0)
         common = {"reminder_id": 7, "task_id": 2, "title": "Tarea",
-                  "scheduled_at_utc": when, "updated_at_utc": when, "read_at_utc": None}
+                  "scheduled_at_utc": when, "updated_at_utc": when, "read_at_utc": None,
+                  "due_date": None, "due_time": None}
         rows = [{**common, "channel": "Telegram", "device": None},
                 {**common, "channel": "Navegador", "device": "Móvil"},
                 {**common, "channel": "Navegador", "device": "Portátil"},
@@ -90,6 +91,76 @@ class NotificationCenterTests(unittest.TestCase):
             admin_views.admin()
             self.assertEqual(cfg["app"]["notifications"]["history_days"], 12)
             save.assert_called_once_with(cfg)
+
+
+class NotificationTaskDateAndClearTests(unittest.TestCase):
+    """Fecha de la tarea en cada aviso y borrado (ocultación) de las notificaciones leídas."""
+
+    def history(self, rows, alerts=()):
+        cfg = {"app": {"timezone": "Europe/Madrid", "notifications": {"history_days": 1}}}
+        with application.app.test_request_context("/api/notifications"), \
+             patch_all("load_config", return_value=cfg), \
+             patch_all("utc_now", return_value=datetime(2026, 11, 12, 12)), \
+             patch_all("q", return_value=rows) as query, \
+             patch_all("bell_items", return_value=list(alerts)):
+            items = notifications_views.notification_history().get_json()["notifications"]
+        return items, query.call_args.args[0]
+
+    def test_history_includes_task_date_and_excludes_dismissed(self):
+        base = {"task_id": 2, "title": "Tarea", "updated_at_utc": datetime(2026, 11, 12, 9),
+                "read_at_utc": None, "channel": "Telegram", "device": None}
+        rows = [{**base, "reminder_id": 1, "scheduled_at_utc": datetime(2026, 11, 12, 9),
+                 "due_date": date(2026, 11, 28), "due_time": timedelta(hours=10)},
+                {**base, "reminder_id": 2, "scheduled_at_utc": datetime(2026, 11, 12, 8),
+                 "due_date": date(2026, 11, 29), "due_time": None},
+                {**base, "reminder_id": 3, "scheduled_at_utc": datetime(2026, 11, 12, 7),
+                 "due_date": None, "due_time": None}]
+        items, sql = self.history(rows)
+        self.assertEqual({i["reminder_id"]: i["task_date"] for i in items},
+                         {1: "28-11-2026 10:00", 2: "29-11-2026", 3: None})
+        self.assertEqual(sql.count("nr.dismissed_at_utc IS NULL"), 2)
+
+    def test_alert_shows_only_task_title_and_task_date(self):
+        alert = {"id": 11, "task_id": 5, "label": "👀 EnSeguimiento", "title": "Llamar al gestor",
+                 "read_at_utc": None, "channels": ["App"], "updated_at_utc": datetime(2026, 11, 12, 9),
+                 "due_date": date(2026, 11, 12), "due_time": time(10, 30)}
+        items, _ = self.history([], [alert])
+        self.assertEqual(items[0]["title"], "Llamar al gestor")
+        self.assertEqual(items[0]["task_date"], "12-11-2026 10:30")
+
+    def clear(self, headers):
+        with application.app.test_request_context("/api/notifications/clear", method="POST", headers=headers), \
+             patch_all("utc_now", return_value=datetime(2026, 11, 12, 12)), \
+             patch_all("exec_sql") as execute, patch_all("commit") as commit:
+            session["notification_csrf"] = "token"
+            response = notifications_views.notification_clear()
+        return response, execute, commit
+
+    def test_clear_requires_csrf(self):
+        with self.assertRaises(application.app.aborter.mapping[403]):
+            self.clear({"X-GTD-Notification-CSRF": "bad"})
+
+    def test_clear_hides_only_read_notifications(self):
+        response, execute, commit = self.clear({"X-GTD-Notification-CSRF": "token"})
+        self.assertEqual(response.get_json(), {"ok": True})
+        sqls = [call.args[0] for call in execute.call_args_list]
+        self.assertEqual(len(sqls), 2)
+        self.assertIn("UPDATE notification_reads SET dismissed_at_utc", sqls[0])
+        self.assertIn("UPDATE role_alert_deliveries SET dismissed_at_utc", sqls[1])
+        self.assertIn("read_at_utc IS NOT NULL", sqls[1])
+        for call in execute.call_args_list:
+            self.assertIn("dismissed_at_utc IS NULL", call.args[0])
+            self.assertEqual(call.args[1][0], datetime(2026, 11, 12, 12))
+        commit.assert_called_once()
+
+    def test_migration_adds_dismissed_columns(self):
+        migration = next(m for m in schema.discover_migrations() if m.version == "0005")
+        ctx = type("Ctx", (), {"sql": [], "exec_sql": lambda self, sql, *a: self.sql.append(sql)})()
+        migration.load().upgrade(ctx)
+        joined = " ".join(ctx.sql)
+        self.assertIn("notification_reads", joined)
+        self.assertIn("role_alert_deliveries", joined)
+        self.assertEqual(joined.count("dismissed_at_utc"), 2)
 
 
 @unittest.skipUnless(os.environ.get("GTD_REMINDER_TEST_SOCKET"), "requires an isolated MariaDB test database")

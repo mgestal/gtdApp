@@ -20,7 +20,7 @@ class NotificationCenterTests(unittest.TestCase):
         when = datetime(2026, 11, 11, 12, 0)
         common = {"reminder_id": 7, "task_id": 2, "title": "Tarea",
                   "scheduled_at_utc": when, "updated_at_utc": when, "read_at_utc": None,
-                  "due_date": None, "due_time": None}
+                  "due_date": None, "due_time": None, "completed_at": None}
         rows = [{**common, "channel": "Telegram", "device": None},
                 {**common, "channel": "Navegador", "device": "Móvil"},
                 {**common, "channel": "Navegador", "device": "Portátil"},
@@ -108,7 +108,7 @@ class NotificationTaskDateAndClearTests(unittest.TestCase):
 
     def test_history_includes_task_date_and_excludes_dismissed(self):
         base = {"task_id": 2, "title": "Tarea", "updated_at_utc": datetime(2026, 11, 12, 9),
-                "read_at_utc": None, "channel": "Telegram", "device": None}
+                "read_at_utc": None, "channel": "Telegram", "device": None, "completed_at": None}
         rows = [{**base, "reminder_id": 1, "scheduled_at_utc": datetime(2026, 11, 12, 9),
                  "due_date": date(2026, 11, 28), "due_time": timedelta(hours=10)},
                 {**base, "reminder_id": 2, "scheduled_at_utc": datetime(2026, 11, 12, 8),
@@ -123,10 +123,26 @@ class NotificationTaskDateAndClearTests(unittest.TestCase):
     def test_alert_shows_only_task_title_and_task_date(self):
         alert = {"id": 11, "task_id": 5, "label": "👀 EnSeguimiento", "title": "Llamar al gestor",
                  "read_at_utc": None, "channels": ["App"], "updated_at_utc": datetime(2026, 11, 12, 9),
-                 "due_date": date(2026, 11, 12), "due_time": time(10, 30)}
+                 "due_date": date(2026, 11, 12), "due_time": time(10, 30), "completed_at": None}
         items, _ = self.history([], [alert])
         self.assertEqual(items[0]["title"], "Llamar al gestor")
         self.assertEqual(items[0]["task_date"], "12-11-2026 10:30")
+
+    def test_items_expose_task_completion_toggle(self):
+        """Cada aviso permite marcar la tarea como realizada desde la campana."""
+        row = {"reminder_id": 1, "task_id": 2, "title": "Tarea", "scheduled_at_utc": datetime(2026, 11, 12, 9),
+               "updated_at_utc": datetime(2026, 11, 12, 9), "read_at_utc": None, "channel": "Telegram",
+               "device": None, "due_date": None, "due_time": None, "completed_at": None}
+        alert = {"id": 11, "task_id": 5, "title": "Llamar", "read_at_utc": None, "channels": ["App"],
+                 "updated_at_utc": datetime(2026, 11, 12, 8), "due_date": None, "due_time": None,
+                 "completed_at": datetime(2026, 11, 12, 10)}
+        items, sql = self.history([row], [alert])
+        by_task = {i["task_id"]: i for i in items}
+        self.assertEqual(by_task[2]["toggle_url"], "/tasks/2/toggle")
+        self.assertFalse(by_task[2]["completed"])
+        self.assertEqual(by_task[5]["toggle_url"], "/tasks/5/toggle")
+        self.assertTrue(by_task[5]["completed"])
+        self.assertEqual(sql.count("t.completed_at"), 2)
 
     def clear(self, headers):
         with application.app.test_request_context("/api/notifications/clear", method="POST", headers=headers), \

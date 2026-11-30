@@ -223,7 +223,7 @@ def bell_items(cutoff: datetime) -> List[Dict[str, Any]]:
     """Avisos con destino 'app' enviados desde ``cutoff``, con los demás canales usados."""
     recurring_join, effective_due = recurring_effective_due_sql("t")
     rows = q(
-        "SELECT a.id, a.role, a.task_id, a.scheduled_at_utc, a.updated_at_utc, a.read_at_utc, t.title, "
+        "SELECT a.id, a.role, a.task_id, a.scheduled_at_utc, a.updated_at_utc, a.read_at_utc, t.title, t.completed_at, "
         f"{effective_due} AS due_date, t.due_time "
         f"FROM role_alert_deliveries a JOIN tasks t ON t.id=a.task_id {recurring_join}"
         "WHERE a.target='app' AND a.status='sent' AND a.updated_at_utc >= %s AND a.dismissed_at_utc IS NULL",

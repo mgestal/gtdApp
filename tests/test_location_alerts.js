@@ -34,12 +34,12 @@ async function run(options = {}) {
     clearUrl: "/gtd/api/notifications/clear", csrf: "token"};
   const local = options.local || storage({[prefix + "enabled"]: "1"});
   const session = options.session || storage();
-  const calls = {gps: 0, requests: [], errors: [], navigated: null};
+  const calls = {gps: 0, requests: [], errors: [], navigated: null, listeners: {}};
   let releasePosition;
   const state = {locations: options.locations || locations, history: options.history || [reminder], within: options.within ?? true};
   const context = {
     document: {referrer: options.referrer ?? "", getElementById: id => elements[id], createElement: element,
-      addEventListener() {}},
+      addEventListener(name, callback) { calls.listeners[name] = callback; }},
     window: {isSecureContext: true, setInterval() {}, location: {href: "https://example.test/gtd/", assign: url => { calls.navigated = url; }}},
     navigator: {geolocation: {getCurrentPosition(success, failure) {
       calls.gps++;
@@ -155,6 +155,33 @@ async function run(options = {}) {
   await r.elements["notification-clear"].click();
   assert.match(r.elements["notification-status"].textContent, /No se pudieron borrar/);
   assert.equal(r.elements["notification-list"].children.length, 2);
+
+  // Radio para marcar la tarea como realizada desde la campana (POST /tasks/<id>/toggle)
+  const pending = {...reminder, task_id: 1, completed: false, toggle_url: "/gtd/tasks/1/toggle"};
+  const done = {...alert, task_id: 5, completed: true, toggle_url: "/gtd/tasks/5/toggle"};
+  r = await run({locations: [], history: [pending, done]});
+  list = r.elements["notification-list"].children;
+  const toggleForm = list[1].children[2];
+  assert.equal(toggleForm.method, "post");
+  assert.equal(toggleForm.action, "/gtd/tasks/1/toggle");
+  assert.equal(toggleForm.children[0].className, "radio");
+  assert.equal(toggleForm.children[0].type, "submit");
+  assert.doesNotMatch(list[1].className, /row-done/);
+  assert.match(list[2].className, /row-done/);
+  assert.equal(r.elements["notification-count"].textContent, "2");
+  // Desmarcar no cambia la lectura
+  await r.calls.listeners["gtd:task-toggled"]({detail: {taskId: 5, completed: false}});
+  assert.equal(r.calls.requests.filter(req => req.url.endsWith("/read")).length, 0);
+  // Completar la marca como realizada y su aviso como leído
+  await r.calls.listeners["gtd:task-toggled"]({detail: {taskId: 1, completed: true}});
+  list = r.elements["notification-list"].children;
+  assert.match(list[1].className, /row-done/);
+  const toggledRead = r.calls.requests.filter(req => req.url.endsWith("/read")).map(req => JSON.parse(req.config.body));
+  assert.deepEqual(toggledRead, [{reminder_id: 7, scheduled_at: "2026-11-11T12:00:00"}]);
+  assert.equal(r.elements["notification-count"].textContent, "1");
+  r = await run({locations: [], history: [pending], readError: true});
+  await r.calls.listeners["gtd:task-toggled"]({detail: {taskId: 1, completed: true}});
+  assert.match(r.elements["notification-status"].textContent, /No se pudo marcar/);
 
   r = await run({local: storage(), deferred: true, history: []});
   const enabling = r.elements["location-device-enable"].click();

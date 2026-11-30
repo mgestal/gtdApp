@@ -181,11 +181,12 @@ class BellTests(unittest.TestCase):
         self.assertIn("a.dismissed_at_utc IS NULL", sql)
         self.assertIn("AS due_date", sql)
         self.assertIn("t.due_time", sql)
+        self.assertIn("t.completed_at", sql)  # radio «realizada» en la campana
 
     def test_history_endpoint_lists_alerts(self):
         alert = {"id": 11, "task_id": 5, "label": "👀 EnSeguimiento", "title": "Llamar al gestor",
                  "read_at_utc": None, "channels": ["App"], "updated_at_utc": NOW,
-                 "due_date": date(2026, 11, 25), "due_time": None}
+                 "due_date": date(2026, 11, 25), "due_time": None, "completed_at": None}
         with app.app.test_request_context("/api/notifications"), \
              patch_all("q", return_value=[]), patch_all("bell_items", return_value=[alert]), \
              patch_all("load_config", return_value={"app": {"timezone": "Europe/Madrid"}}):

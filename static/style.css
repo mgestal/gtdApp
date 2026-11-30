@@ -94,6 +94,9 @@ code{
 .notification-item a{ font-weight:600; text-decoration:underline; }
 .notification-item-read{ opacity:.65; }
 .notification-item{ overflow-wrap:anywhere; }
+.notification-item-task{ display:grid; grid-template-columns:auto 1fr; column-gap:8px; align-items:start; }
+.notification-item-task > a, .notification-item-task > .hint{ grid-column:2; }
+.notification-toggle{ grid-column:1; grid-row:1 / span 2; margin:0; }
 @media (max-width:640px){
   /* En móvil la campana no está en el borde derecho: el panel se ancla a la topbar (sticky)
      y ocupa todo el ancho para no salirse de la pantalla. */

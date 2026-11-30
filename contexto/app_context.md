@@ -254,7 +254,7 @@ Las etiquetas de rol se filtran con `role_tag_filter()` (canónico + alias, vía
 - **Web Push** (`browser_push.py`, `static/push_settings.js`, `static/sw.js`): suscripción por navegador, pruebas y gestión en `/admin/notifications`.
   - Al activar un dispositivo se elige la duración (`PUSH_DURATIONS`: 1 día, 1 mes = 30 días, para siempre) → `push_subscriptions.expires_at_utc` (NULL = sin caducidad). Los dispositivos expirados no reciben recordatorios ni pruebas (`push_usable_sql()` / `push_expired()`); volver a activar renueva la caducidad reutilizando la suscripción del navegador.
 - **Avisos automáticos por etiqueta** (`gtd/role_alerts.py`, `ALERT_ROLES` = `following`, `agenda`; llamado desde `send_reminders.py` tras `run_worker`): sin crear recordatorios, avisa el día de la fecha (efectiva) de las tareas abiertas con la etiqueta del rol (o alias), 10 min antes de su hora (`TIMED_TASK_LEAD`) redondeado hacia abajo al tramo de 15 min del cron (`WORKER_INTERVAL_MINUTES`) o, sin hora, a `app.notifications.<rol>.time` (09:00); candidatas con fecha de ayer a mañana. Por rol: `enabled` (por defecto `following` sí, `agenda` no) y canales `telegram`, `browser`, `app`. Registro por (rol, tarea, momento UTC, destino `app`/`telegram`/`push:<id>`) en `role_alert_deliveries` (migración 0004): no repite, reintenta fallos 24 h y, si cambia la fecha, avisa de nuevo. La fila `app` es la entrada de la campana (`bell_items()`, leída con `read_at_utc`; `/api/notifications/read` acepta `{"alert_id": id}`). Config en Admin → Notificaciones (`save_role_alerts`).
-- **Centro de notificaciones** (`/api/notifications`, `static/location_alerts.js`): en la cabecera; incluye avisos por ubicación cuando el dispositivo está cerca de una etiqueta con ubicación (`/api/location-alerts`, `tag_locations`). Cada entrada enviada lleva título de la tarea, `task_date` (fecha efectiva + hora de la tarea, `task_date_label()`), hora del aviso y leída/no leída. `POST /api/notifications/clear` (CSRF de la campana) marca `dismissed_at_utc` en las leídas (`notification_reads` y filas `app` de `role_alert_deliveries`) y el historial las excluye; no borra registros de envío para que el worker no repita avisos.
+- **Centro de notificaciones** (`/api/notifications`, `static/location_alerts.js`): en la cabecera; incluye avisos por ubicación cuando el dispositivo está cerca de una etiqueta con ubicación (`/api/location-alerts`, `tag_locations`). Cada entrada enviada lleva título de la tarea, `task_date` (fecha efectiva + hora de la tarea, `task_date_label()`), hora del aviso y leída/no leída. También `task_id`, `completed` y `toggle_url` (`task_toggle`): la campana pinta un `form` con botón `.radio` que envían `periodic_toggle_confirm.js` + `live_update.js` (sin recargar); `submitToggle` emite en `document` el evento `gtd:task-toggled` `{taskId, completed}` y la campana actualiza el estado (`row-done`) y, al completar, marca como leídas sus entradas no leídas (`markRead`). `POST /api/notifications/clear` (CSRF de la campana) marca `dismissed_at_utc` en las leídas (`notification_reads` y filas `app` de `role_alert_deliveries`) y el historial las excluye; no borra registros de envío para que el worker no repita avisos.
 
 ### 4.7 Panel de Administración (`/admin`)
 **Ubicación**: `gtd/views/admin.py` (también `trash_archive.py`, `calendar_admin.py`, `notifications.py`), `templates/admin.html`
@@ -270,10 +270,11 @@ Las etiquetas de rol se filtran con `role_tag_filter()` (canónico + alias, vía
 - **Ejecutar SQL**: Consolas directas (solo admin)
 
 ### 4.8 Procesar Inbox (`/inbox/process`)
-**Ubicación**: `gtd/views/inbox.py` funciones `inbox_process`, `inbox_process_action`; `templates/inbox_process.html`
+**Ubicación**: `gtd/views/inbox.py` funciones `inbox_process`, `inbox_process_action`, `api_inbox_create_destination`; `templates/inbox_process.html`
 
 - Muestra la tarea más antigua del Inbox sin completar; se puede corregir el título antes de decidir.
-- Campos: destino (proyecto o carpeta, con autocompletado) y fecha.
+- Campos: destino en dos desplegables (`#ipDestType` carpeta (por defecto)/proyecto y `#ipDestItem`, que el JS rellena con «Sin destino» más las opciones del tipo elegido y envía como `destination=folder:<id>|project:<id>`) y fecha.
+- Botón «＋» junto al destino: ventana `#ipNewDestDialog` (tipo, nombre y carpeta padre / carpeta del proyecto, opcional) que llama a `POST /api/inbox/destinations` (`{type: folder|project, name, parent_id}` → `{ok, type, value: "folder:<id>"|"project:<id>", label}`; nombre vacío, tipo o carpeta inválidos, carpeta duplicada en el mismo padre o proyecto activo con ese nombre → 400) y deja lo creado seleccionado como destino sin recargar.
 - Acciones (`POST /inbox/process/<id>`, campo `action`), con atajo de teclado:
   `h` hecho (<2 min) · `n` añadir @NextAction · `d` delegar (@EnEspera) · `p` programar (fecha) · `m` mover al destino · `a` carpeta Sometime · `j` convertir en proyecto · `b` papelera · `s` saltar.
 - Convertir en proyecto (`action=project`, `_convert_inbox_task_to_project()`): proyecto con el título (editado) de la tarea y sus notas como descripción, en la carpeta destino o sin carpeta (destino proyecto → error; nombre de proyecto activo existente → error). Textarea `steps` con `parse_subtask_lines()` (una línea por paso, fecha final opcional; fecha inválida → no se crea nada): cada paso es una tarea del proyecto, la primera con la etiqueta del rol `next_action`, y la original va a la papelera. Sin pasos, la tarea original se mueve al proyecto con `next_action`.
@@ -353,6 +354,7 @@ POST /folders/<id>/archive_completed_tasks → Archivar completadas carpeta
 GET  /api/extension/tasks              → Tareas para extensión (hoy/semana/7d)
 POST /api/extension/tasks/<id>/toggle  → Toggle completado
 POST /api/tasks/<id>/move              → Mover tarea (project/folder)
+POST /api/inbox/destinations          → Crear carpeta o proyecto desde Procesar Inbox
 POST /api/tasks/<id>/kanban_status     → Cambiar columna Kanban
 POST /api/tasks/<id>/add_tag           → Añadir etiqueta
 POST /api/tasks/<id>/remove_tag        → Quitar etiqueta

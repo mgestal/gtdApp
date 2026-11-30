@@ -159,8 +159,11 @@
       reload();
       return;
     }
-    setTaskDone(match ? match[1] : data.task_id, data.completed);
+    const taskId = match ? Number(match[1]) : data.task_id;
+    setTaskDone(taskId, data.completed);
     setCounts(data.counts);
+    // Otros componentes (campana de notificaciones) reflejan el nuevo estado
+    document.dispatchEvent(new CustomEvent("gtd:task-toggled", { detail: { taskId, completed: !!data.completed } }));
   }
 
   window.gtdLive = {

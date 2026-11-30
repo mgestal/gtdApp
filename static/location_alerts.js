@@ -97,7 +97,8 @@
     if (history.length) makeHeading("Enviadas");
     for (const notification of history) {
       const item = document.createElement("div");
-      item.className = "notification-item" + (notification.read ? " notification-item-read" : "");
+      item.className = "notification-item" + (notification.read ? " notification-item-read" : "")
+        + (notification.toggle_url ? " notification-item-task" : "") + (notification.completed ? " row-done" : "");
       const link = document.createElement("a");
       link.href = notification.url;
       link.textContent = notification.title;
@@ -115,6 +116,20 @@
       detail.textContent = `Tarea: ${notification.task_date || "sin fecha"} · Aviso: ${notification.updated_at} · ${notification.read ? "Leída" : "No leída"}`;
       item.appendChild(link);
       item.appendChild(detail);
+      if (notification.toggle_url) {
+        // Lo envía periodic_toggle_confirm.js (elige fecha en periódicas) + live_update.js (sin recargar)
+        const form = document.createElement("form");
+        form.method = "post";
+        form.action = notification.toggle_url;
+        form.className = "notification-toggle";
+        const radio = document.createElement("button");
+        radio.type = "submit";
+        radio.className = "radio";
+        radio.title = notification.completed ? "Desmarcar como realizada" : "Marcar como realizada";
+        radio.setAttribute("aria-label", radio.title);
+        form.appendChild(radio);
+        item.appendChild(form);
+      }
       list.appendChild(item);
     }
     if (!pending.length && !history.length) {
@@ -256,6 +271,18 @@
       } catch (error) {
         report(error.message);
       }
+    }
+  });
+  document.addEventListener("gtd:task-toggled", async event => {
+    const {taskId, completed} = event.detail;
+    const items = history.filter(item => item.task_id === taskId);
+    items.forEach(item => { item.completed = completed; });
+    render();
+    if (!completed) return;
+    try {  // una tarea realizada ya no necesita aviso: sus notificaciones pasan a leídas
+      for (const item of items.filter(item => !item.read)) await markRead(item);
+    } catch (error) {
+      report(error.message);
     }
   });
   document.addEventListener("visibilitychange", () => {

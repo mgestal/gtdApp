@@ -5,7 +5,7 @@ from datetime import date, datetime
 from typing import Any, Dict, List, Optional, Tuple
 from zoneinfo import ZoneInfo
 
-from flask import flash, redirect, render_template, request, session, url_for
+from flask import flash, jsonify, redirect, render_template, request, session, url_for
 
 from subtasks import load_subtask_counts, load_subtasks_map, parse_subtask_lines
 
@@ -159,6 +159,50 @@ def _convert_inbox_task_to_project(task: Dict[str, Any], name: str, folder_id: O
     exec_sql("INSERT IGNORE INTO task_tags(task_id, tag_id) VALUES(%s,%s)",
              (first_id, role_tag_id("next_action")))
     return int(project_id)
+
+
+@app.route("/api/inbox/destinations", methods=["POST"])
+def api_inbox_create_destination():
+    """Crea una carpeta (con carpeta padre opcional) o un proyecto (con carpeta opcional)
+    desde Procesar Inbox y devuelve la opción para el desplegable de destino."""
+    payload = request.get_json(silent=True) or {}
+    kind = payload.get("type")
+    name = normalize_name(str(payload.get("name") or ""))
+    parent_raw = str(payload.get("parent_id") or "").strip()
+
+    def error(message: str, status: int = 400):
+        return jsonify({"ok": False, "error": message}), status
+
+    if kind not in ("folder", "project"):
+        return error("Tipo de destino inválido")
+    if not name:
+        return error("El nombre es obligatorio")
+    parent_id = None
+    if parent_raw:
+        try:
+            parent_id = int(parent_raw)
+        except ValueError:
+            return error("Carpeta inválida")
+        if not q1("SELECT id FROM folders WHERE id=%s", (parent_id,)):
+            return error("La carpeta elegida no existe")
+
+    if kind == "folder":
+        duplicate = q1("SELECT id FROM folders WHERE name=%s AND parent_id <=> %s", (name, parent_id))
+        insert = ("INSERT INTO folders(name, parent_id) VALUES(%s,%s)", "📂")
+    else:
+        duplicate = q1("SELECT id FROM projects WHERE name=%s AND archived=0 AND deleted_at IS NULL", (name,))
+        insert = ("INSERT INTO projects(name, folder_id) VALUES(%s,%s)", "💼")
+    if duplicate:
+        return error(f"Ya existe {'una carpeta' if kind == 'folder' else 'un proyecto activo'} con ese nombre")
+
+    try:
+        new_id = exec_sql(insert[0], (name, parent_id))
+        commit()
+    except Exception:
+        rollback()
+        app.logger.exception("api_inbox_create_destination failed for type=%s", kind)
+        return error("No se pudo crear", 500)
+    return jsonify({"ok": True, "type": kind, "value": f"{kind}:{new_id}", "label": f"{insert[1]} {name}"})
 
 
 @app.route("/inbox/process/<int:task_id>", methods=["POST"])

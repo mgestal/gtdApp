@@ -28,7 +28,7 @@ function el(props = {}) {
 }
 
 function load({ selectors = {}, scope = null, fetchResponse = null } = {}) {
-  const calls = { fetch: [], reload: 0, stored: {} };
+  const calls = { fetch: [], reload: 0, stored: {}, events: [] };
   const context = {
     console,
     URL,
@@ -51,7 +51,9 @@ function load({ selectors = {}, scope = null, fetchResponse = null } = {}) {
       createElement: tag => el({ tag }),
       createTextNode: text => ({ text }),
       getElementById: () => null,
+      dispatchEvent: event => { calls.events.push(event); },
     },
+    CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init && init.detail; } },
   };
   context.window = Object.assign(context, {
     scrollY: 120, addEventListener() {}, scrollTo() {}, GTD_VIEW_SCOPE: scope,
@@ -95,6 +97,9 @@ function load({ selectors = {}, scope = null, fetchResponse = null } = {}) {
   assert.equal(row.classList.contains("row-done"), true);
   assert.equal(count.textContent, "0");
   assert.equal(env.calls.reload, 0);
+  // Aviso para otros componentes (campana de notificaciones)
+  assert.equal(env.calls.events[0].type, "gtd:task-toggled");
+  assert.deepEqual({ ...env.calls.events[0].detail }, { taskId: 5, completed: true });
 
   // Periódica o promoción de NextAction: recarga guardando el scroll
   env = load({ selectors: { "form[action]": [form] }, fetchResponse: { ok: true, reload: true } });

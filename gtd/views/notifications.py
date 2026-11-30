@@ -103,14 +103,14 @@ def notification_history():
     cutoff = utc_now() - timedelta(days=notification_history_days(cfg))
     recurring_join, effective_due = recurring_effective_due_sql("t")
     rows = q(
-        f"SELECT r.id AS reminder_id, r.task_id, t.title, {effective_due} AS due_date, t.due_time, "
+        f"SELECT r.id AS reminder_id, r.task_id, t.title, {effective_due} AS due_date, t.due_time, t.completed_at, "
         "d.scheduled_at_utc, d.updated_at_utc, 'Telegram' AS channel, NULL AS device, nr.read_at_utc "
         "FROM reminder_deliveries d JOIN task_reminders r ON r.id=d.reminder_id "
         f"JOIN tasks t ON t.id=r.task_id {recurring_join}"
         "LEFT JOIN notification_reads nr ON nr.reminder_id=r.id AND nr.scheduled_at_utc=d.scheduled_at_utc "
         "WHERE d.status='sent' AND d.updated_at_utc >= %s AND nr.dismissed_at_utc IS NULL "
         "UNION ALL "
-        f"SELECT r.id, r.task_id, t.title, {effective_due}, t.due_time, o.scheduled_at_utc, d.updated_at_utc, "
+        f"SELECT r.id, r.task_id, t.title, {effective_due}, t.due_time, t.completed_at, o.scheduled_at_utc, d.updated_at_utc, "
         "'Navegador', s.device_name, nr.read_at_utc "
         "FROM push_deliveries d JOIN push_occurrences o ON o.id=d.occurrence_id "
         "JOIN push_subscriptions s ON s.id=d.subscription_id "
@@ -126,6 +126,8 @@ def notification_history():
         item = grouped.setdefault(key, {
             "reminder_id": row["reminder_id"], "scheduled_at": row["scheduled_at_utc"].isoformat(),
             "title": row["title"], "url": url_for("task_edit", task_id=row["task_id"]),
+            "task_id": row["task_id"], "completed": row["completed_at"] is not None,
+            "toggle_url": url_for("task_toggle", task_id=row["task_id"]),
             "read": row["read_at_utc"] is not None, "channels": [], "updated_at": row["updated_at_utc"],
             "task_date": task_date_label(row["due_date"], row["due_time"]),
         })
@@ -138,6 +140,8 @@ def notification_history():
         grouped[("alert", alert["id"])] = {
             "alert_id": alert["id"], "title": alert["title"],
             "url": url_for("task_edit", task_id=alert["task_id"]),
+            "task_id": alert["task_id"], "completed": alert["completed_at"] is not None,
+            "toggle_url": url_for("task_toggle", task_id=alert["task_id"]),
             "read": alert["read_at_utc"] is not None, "channels": alert["channels"],
             "updated_at": alert["updated_at_utc"],
             "task_date": task_date_label(alert["due_date"], alert["due_time"]),

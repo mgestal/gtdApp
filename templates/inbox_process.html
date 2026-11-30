@@ -11,6 +11,11 @@
   .ip-key { font-family: ui-monospace, monospace; font-size: 12px; border:1px solid currentColor; border-radius:4px; padding:0 5px; opacity:.65; }
   .ip-fields { display:grid; grid-template-columns: 2fr 1fr; gap:10px; margin-top:12px; }
   @media (max-width: 600px) { .ip-fields { grid-template-columns: 1fr; } }
+  .ip-dest { display:grid; grid-template-columns: minmax(120px, 1fr) 2fr auto; gap:8px; }
+  @media (max-width: 420px) { .ip-dest { grid-template-columns: 1fr auto; } .ip-dest #ipDestType { grid-column: 1 / -1; } }
+  .ip-new-dest { width: min(460px, 92vw); }
+  .ip-new-dest .modal-body { display:grid; gap:10px; }
+  .ip-new-dest-error { color: #b00020; font-size: 13px; }
   .ip-question { font-size: 13px; color: var(--muted); margin-top: 14px; }
 </style>
 
@@ -53,7 +58,6 @@
     <form class="card form" method="post" id="inboxProcessForm"
           action="{{ url_for('inbox_process_action', task_id=task.id) }}">
       <input type="hidden" name="action" id="ipAction" value="">
-      <input type="hidden" name="destination" id="ipDestination" value="">
 
       <label class="label" for="ipTitle">Tarea</label>
       <input class="input ip-title-input" id="ipTitle" name="title" value="{{ task.title }}" autocomplete="off">
@@ -73,12 +77,19 @@
 
       <div class="ip-fields">
         <div>
-          <label class="label" for="ipDestInput">Destino (proyecto o carpeta)</label>
-          <input class="input" id="ipDestInput" list="ipDestList" placeholder="Escribe para buscar…" autocomplete="off">
-          <datalist id="ipDestList">
-            {% for p in all_projects %}<option value="💼 {{ p.name }}" data-dest="project:{{ p.id }}"></option>{% endfor %}
-            {% for f in all_folders %}<option value="📂 {{ f.name }}" data-dest="folder:{{ f.id }}"></option>{% endfor %}
-          </datalist>
+          <label class="label" for="ipDestType">Destino</label>
+          <div class="ip-dest">
+            <select class="input" id="ipDestType" aria-label="Tipo de destino">
+              <option value="folder" selected>📂 Carpeta</option>
+              <option value="project">💼 Proyecto</option>
+            </select>
+            <select class="input" id="ipDestItem" name="destination" aria-label="Carpeta o proyecto de destino">
+              <option value="">Sin destino</option>
+              {% for f in all_folders %}<option data-type="folder" value="folder:{{ f.id }}">📂 {{ f.name }}</option>{% endfor %}
+              {% for p in all_projects %}<option data-type="project" value="project:{{ p.id }}">💼 {{ p.name }}</option>{% endfor %}
+            </select>
+            <button class="btn btn-soft" type="button" id="ipDestNew" title="Crear carpeta o proyecto" aria-label="Crear carpeta o proyecto">＋</button>
+          </div>
           <div class="hint">Opcional para Acción siguiente, Delegar y Programar. Sin destino, la tarea sigue en el Inbox. Al convertir en proyecto, la carpeta donde se crea.</div>
         </div>
         <div>
@@ -107,6 +118,40 @@
       </div>
       <div class="hint" style="margin-top:10px;">En un campo de texto, pulsa <b>Esc</b> para volver a usar los atajos.</div>
     </form>
+
+    <dialog class="modal ip-new-dest" id="ipNewDestDialog" data-url="{{ url_for('api_inbox_create_destination') }}">
+      <form class="modal-card" id="ipNewDestForm">
+        <div class="modal-header">
+          <div class="modal-title">Nueva carpeta o proyecto</div>
+          <button type="button" class="btn btn-soft" data-close aria-label="Cerrar">✕</button>
+        </div>
+        <div class="modal-body">
+          <div>
+            <label class="label" for="ipNewDestType">Tipo</label>
+            <select class="input" id="ipNewDestType">
+              <option value="folder">📂 Carpeta</option>
+              <option value="project">💼 Proyecto</option>
+            </select>
+          </div>
+          <div>
+            <label class="label" for="ipNewDestName">Nombre</label>
+            <input class="input" id="ipNewDestName" autocomplete="off" required>
+          </div>
+          <div>
+            <label class="label" for="ipNewDestParent" id="ipNewDestParentLabel">Carpeta padre (opcional)</label>
+            <select class="input" id="ipNewDestParent">
+              <option value="">(ninguna)</option>
+              {% for f in all_folders %}<option value="{{ f.id }}">📂 {{ f.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="ip-new-dest-error" id="ipNewDestError" role="alert" hidden></div>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary">Crear y seleccionar</button>
+          <button type="button" class="btn btn-soft" data-close>Cancelar</button>
+        </div>
+      </form>
+    </dialog>
   {% endif %}
 </div>
 
@@ -115,29 +160,85 @@
 (function(){
   const form = document.getElementById('inboxProcessForm');
   const actionInput = document.getElementById('ipAction');
-  const destHidden = document.getElementById('ipDestination');
-  const destInput = document.getElementById('ipDestInput');
+  const destType = document.getElementById('ipDestType');
+  const destItem = document.getElementById('ipDestItem');
   const dateInput = document.getElementById('ipDueDate');
-  const options = [...document.querySelectorAll('#ipDestList option')];
+  // Se guardan todas las opciones y el segundo desplegable se rellena solo con las del tipo elegido
+  const itemOptions = [...destItem.querySelectorAll('option[data-type]')];
+  const emptyLabel = destItem.querySelector('option[value=""]').textContent;
 
-  function syncDestination(){
-    const opt = options.find(o => o.value === destInput.value.trim());
-    destHidden.value = opt ? opt.dataset.dest : '';
-    destInput.setCustomValidity(destInput.value.trim() && !opt ? 'Elige un proyecto o carpeta de la lista' : '');
+  function fillItems(){
+    destItem.replaceChildren(new Option(emptyLabel, ''),
+                             ...itemOptions.filter(o => o.dataset.type === destType.value));
+    destItem.value = '';
+    destItem.setCustomValidity('');
   }
-  destInput.addEventListener('input', syncDestination);
-  destInput.addEventListener('change', syncDestination);
+  destType.addEventListener('change', () => { fillItems(); destItem.focus(); });
+  fillItems();
+
+  // Ventana «＋»: crea la carpeta o el proyecto y lo deja seleccionado como destino
+  const newDialog = document.getElementById('ipNewDestDialog');
+  const newForm = document.getElementById('ipNewDestForm');
+  const newType = document.getElementById('ipNewDestType');
+  const newName = document.getElementById('ipNewDestName');
+  const newParent = document.getElementById('ipNewDestParent');
+  const newParentLabel = document.getElementById('ipNewDestParentLabel');
+  const newError = document.getElementById('ipNewDestError');
+  const newSubmit = newForm.querySelector('button[type="submit"]');
+
+  function showNewError(msg){ newError.textContent = msg || ''; newError.hidden = !msg; }
+  function syncNewParentLabel(){
+    newParentLabel.textContent = newType.value === 'project' ? 'Carpeta del proyecto (opcional)' : 'Carpeta padre (opcional)';
+  }
+  newType.addEventListener('change', syncNewParentLabel);
+
+  document.getElementById('ipDestNew').addEventListener('click', () => {
+    newForm.reset();
+    newType.value = destType.value;
+    syncNewParentLabel();
+    showNewError('');
+    newDialog.showModal();
+    newName.focus();
+  });
+  newDialog.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => newDialog.close()));
+
+  newForm.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    showNewError('');
+    newSubmit.disabled = true;
+    try {
+      const res = await fetch(newDialog.dataset.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ type: newType.value, name: newName.value, parent_id: newParent.value }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) { showNewError(data.error || 'No se pudo crear'); return; }
+      const opt = new Option(data.label, data.value);
+      opt.dataset.type = data.type;
+      itemOptions.push(opt);
+      if (data.type === 'folder') newParent.add(new Option(data.label, data.value.split(':')[1]));
+      destType.value = data.type;
+      fillItems();
+      destItem.value = data.value;
+      newDialog.close();
+      destItem.focus();
+    } catch (e) {
+      showNewError('No se pudo crear: error de conexión');
+    } finally {
+      newSubmit.disabled = false;
+    }
+  });
 
   function run(btn){
     if (!btn || btn.disabled) return false;
-    syncDestination();
-    if (destInput.value.trim() && !destHidden.value) { destInput.reportValidity(); destInput.focus(); return false; }
+    destItem.setCustomValidity('');
     const needs = btn.dataset.needs;
     if (needs === 'date' && !dateInput.value) { dateInput.focus(); if (dateInput.showPicker) { try { dateInput.showPicker(); } catch (e) {} } return false; }
-    if (needs === 'dest' && !destHidden.value) { destInput.focus(); return false; }
-    if (needs === 'folder' && destHidden.value.startsWith('project:')) {
-      destInput.setCustomValidity('El proyecto se crea en una carpeta: elige una carpeta o deja el destino vacío');
-      destInput.reportValidity(); destInput.focus(); return false;
+    if (needs === 'dest' && !destItem.value) { destItem.focus(); return false; }
+    if (needs === 'folder' && destItem.value.startsWith('project:')) {
+      destItem.setCustomValidity('El proyecto se crea en una carpeta: elige una carpeta o deja el destino vacío');
+      destItem.reportValidity(); destItem.focus(); return false;
     }
     if (btn.dataset.confirm && !confirm(btn.dataset.confirm)) return false;
     actionInput.value = btn.dataset.action;
@@ -154,6 +255,7 @@
   const keyMap = { h:'done', n:'next', d:'delegate', p:'schedule', m:'move', a:'someday', j:'project', b:'delete', s:'skip' };
   // Captura: tiene prioridad sobre los atajos globales de navegación de base.html
   window.addEventListener('keydown', ev => {
+    if (newDialog.open) return;  // en la ventana «＋» las teclas funcionan con normalidad (Esc cierra, Enter crea)
     const tag = (ev.target.tagName || '').toLowerCase();
     const inField = tag === 'input' || tag === 'textarea' || tag === 'select' || ev.target.isContentEditable;
     if (inField) {

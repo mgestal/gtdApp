@@ -99,6 +99,40 @@
     </form>
   </div>
 
+  {% if not task.completed_at and not task.deleted_at %}
+  <div class="card" id="convertir-proyecto" style="margin-top:14px;">
+    <details>
+      <summary class="card-title">💼 Convertir en proyecto</summary>
+      <form method="post" action="{{ url_for('task_convert_to_project', task_id=task.id) }}" class="form" style="margin-top:10px;"
+            onsubmit="return confirm('¿Convertir esta tarea en proyecto?');">
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <div class="grid2">
+          <div>
+            <label class="label" for="cpName">Nombre del proyecto</label>
+            <input class="input" id="cpName" name="name" value="{{ task.title }}" required>
+          </div>
+          <div>
+            <label class="label" for="cpFolder">Carpeta donde se crea</label>
+            <select class="input" id="cpFolder" name="folder_id">
+              <option value="">(ninguna)</option>
+              {% for f in folders %}
+                <option value="{{ f.id }}" {% if task.folder_id == f.id %}selected{% endif %}>{{ f.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <label class="label" for="cpSteps">Primeros pasos</label>
+        <textarea class="input" id="cpSteps" name="steps" rows="3"
+                  placeholder="Un paso por línea; fecha opcional al final (15-12, mañana…)"></textarea>
+        <div class="hint">Las notas de la tarea pasan a la descripción del proyecto. Cada paso será una tarea del proyecto y el primero se marcará como @{{ R_TAG.next_action }}; la tarea original irá a la papelera. Sin pasos, la propia tarea pasa al proyecto como @{{ R_TAG.next_action }}. Usa los datos guardados de la tarea: guarda antes los cambios.</div>
+        <div class="row">
+          <button class="btn btn-soft" type="submit">💼 Convertir en proyecto</button>
+        </div>
+      </form>
+    </details>
+  </div>
+  {% endif %}
+
   <div class="card" id="recordatorios" style="margin-top:14px;">
     <div class="card-header">
       <div>

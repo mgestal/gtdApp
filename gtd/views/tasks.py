@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 from flask import abort, flash, jsonify, redirect, render_template, request, url_for
 
 from reminders import db_time, scheduled_at
+from subtasks import parse_subtask_lines
 
 from gtd.config import load_config
 from gtd.utils import _add_months, _today_madrid, coerce_priority, normalize_name, safe_next_url
@@ -35,6 +36,8 @@ from gtd.calendar_sync import _mark_task_calendar_dirty
 from gtd.common import next_project_task_sort_order
 from gtd.tasks_ops import complete_nonrecurring_task
 from gtd.context import inject_sidebar_counts
+from gtd.roles import role_tag
+from gtd.views.inbox import _convert_inbox_task_to_project
 
 
 @app.route("/tasks/create", methods=["POST"])
@@ -547,6 +550,52 @@ def task_edit(task_id: int):
         reminders=reminder_rows,
         reminders_paused=reminders_paused,
     )
+
+
+@app.route("/tasks/<int:task_id>/convert_to_project", methods=["POST"])
+def task_convert_to_project(task_id: int):
+    """Convierte una tarea abierta en proyecto, igual que «Convertir en proyecto» de Procesar Inbox."""
+    task = q1(
+        "SELECT id, title, notes, completed_at, archived, deleted_at FROM tasks WHERE id=%s AND deleted_at IS NULL",
+        (task_id,),
+    )
+    if not task:
+        abort(404)
+    next_url = safe_next_url(request.form.get("next"), "home")
+    back = redirect(url_for("task_edit", task_id=task_id, next=next_url))
+
+    if task.get("completed_at"):
+        flash("No se puede convertir en proyecto una tarea completada.", "error")
+        return back
+    name = normalize_name(request.form.get("name") or task["title"])
+    if find_project_by_name_active(name):
+        flash(f"Ya existe un proyecto activo llamado «{name}».", "error")
+        return back
+    try:
+        steps = parse_subtask_lines(request.form.get("steps") or "")
+    except ValueError as e:
+        flash(str(e), "error")
+        return back
+    folder_raw = (request.form.get("folder_id") or "").strip()
+    folder_id = int(folder_raw) if folder_raw.isdigit() else None
+    if folder_id is not None and not q1("SELECT id FROM folders WHERE id=%s", (folder_id,)):
+        flash("Carpeta destino no válida.", "error")
+        return back
+
+    try:
+        project_id = _convert_inbox_task_to_project(task, name, folder_id, steps)
+        _mark_task_calendar_dirty(task_id)
+        commit()
+    except Exception as e:
+        rollback()
+        app.logger.exception("task_convert_to_project failed for task_id=%s", task_id)
+        flash(f"No se pudo convertir la tarea en proyecto: {e}", "error")
+        return back
+
+    flash(f"Proyecto «{name}» creado"
+          + (f" con {len(steps)} paso{'' if len(steps) == 1 else 's'}" if steps else "")
+          + f"; primer paso marcado como @{role_tag('next_action')}.", "ok")
+    return redirect(url_for("project_detail", project_id=project_id))
 
 
 @app.route("/tasks/<int:task_id>/delete", methods=["POST"])

@@ -278,6 +278,7 @@ Las etiquetas de rol se filtran con `role_tag_filter()` (canónico + alias, vía
 - Acciones (`POST /inbox/process/<id>`, campo `action`), con atajo de teclado:
   `h` hecho (<2 min) · `n` añadir @NextAction · `d` delegar (@EnEspera) · `p` programar (fecha) · `m` mover al destino · `a` carpeta Sometime · `j` convertir en proyecto · `b` papelera · `s` saltar.
 - Convertir en proyecto (`action=project`, `_convert_inbox_task_to_project()`): proyecto con el título (editado) de la tarea y sus notas como descripción, en la carpeta destino o sin carpeta (destino proyecto → error; nombre de proyecto activo existente → error). Textarea `steps` con `parse_subtask_lines()` (una línea por paso, fecha final opcional; fecha inválida → no se crea nada): cada paso es una tarea del proyecto, la primera con la etiqueta del rol `next_action`, y la original va a la papelera. Sin pasos, la tarea original se mueve al proyecto con `next_action`.
+- También desde Editar tarea: `POST /tasks/<id>/convert_to_project` (`task_convert_to_project()` en `gtd/views/tasks.py`, reutiliza `_convert_inbox_task_to_project()`), campos `name`, `folder_id` (opcional) y `steps`; solo tareas abiertas (completada → error, en papelera → 404). Éxito → detalle del proyecto; error → vuelve a la edición con `next`.
 - NextAction/Delegar/Programar mueven también al destino si se indica; si no, la tarea sigue en el Inbox y se marca como saltada para no repetirla.
 - Las tareas saltadas se guardan en `session["inbox_process_skip"]`; `?restart=1` las reinicia.
 - Acceso: botón «▶ Procesar Inbox» en `/` y tecla global `e`.
@@ -339,6 +340,7 @@ POST /folders/create            → Crear carpeta
 POST /folders/<id>/rename       → Renombrar carpeta
 POST /folders/<id>/move         → Mover carpeta
 POST /folders/<id>/delete       → Borrar carpeta
+POST /tasks/<id>/convert_to_project   → Convertir tarea en proyecto (desde Editar tarea)
 POST /folders/<id>/convert_to_project → Convertir carpeta en proyecto
 POST /projects/<id>/convert_to_folder → Convertir proyecto en carpeta
 POST /filters                   → Crear/editar filtro
@@ -559,7 +561,7 @@ Solo se guardan en `gtd_roles` los roles que difieren del valor por defecto (cad
 ### Testing / Calidad
 - Tests en `tests/` con `unittest` (pytest no está instalado). Todos: `.venv/bin/python -m unittest discover -s tests -t .` · uno: `.venv/bin/python -m unittest tests/test_x.py` · JS (scripts sueltos con `assert`, uno por proceso: `node tests/test_*.js` solo ejecutaría el primero): `for f in tests/test_*.js; do node "$f" || exit 1; done` · uno: `node tests/test_x.js`
 - **Parchear en tests**: los módulos importan helpers por nombre, así que `patch.object(gtd.db, "q")` no basta. Usar `tests.support.patch_all("q", ...)`, que parchea el nombre en todos los módulos de `gtd` (context manager o `start()/stop()`).
-- Cubren: login/TOTP, parser de entrada rápida (`test_quick_entry*.py`), migraciones, recordatorios, notificaciones, ubicación, roles GTD, alias de roles en la revisión (`test_role_aliases.py`), conversión carpeta↔proyecto (`test_folder_project_convert.py`), alta de subtareas en bloque (`test_subtasks_bulk.py`), convertir en proyecto al procesar el Inbox (`test_inbox_process_project.py`), proyectos estancados y su ajuste en Admin (`test_weekly_review.py`), métricas del dashboard (`test_dashboard.py`), estado de los desplegables de subtareas (`test_subtasks_toggle.js`)
+- Cubren: login/TOTP, parser de entrada rápida (`test_quick_entry*.py`), migraciones, recordatorios, notificaciones, ubicación, roles GTD, alias de roles en la revisión (`test_role_aliases.py`), conversión carpeta↔proyecto (`test_folder_project_convert.py`), alta de subtareas en bloque (`test_subtasks_bulk.py`), convertir en proyecto al procesar el Inbox (`test_inbox_process_project.py`) y desde Editar tarea (`test_task_convert_to_project.py`), proyectos estancados y su ajuste en Admin (`test_weekly_review.py`), métricas del dashboard (`test_dashboard.py`), estado de los desplegables de subtareas (`test_subtasks_toggle.js`)
 - Los tests que hacen peticiones HTTP deben desactivar el login (`patch.object(auth, "get_auth_cfg", return_value={})`): si `instance/config.json` tiene `auth.enabled`, `require_login()` responde 401 antes de llegar a la ruta.
 - Validación rápida: `.venv/bin/python -c "import app"` (importa y registra todo)
 - Logs: `print()` en scripts CLI, `flash()` en web

@@ -172,7 +172,7 @@
   </div>
 
   <div style="display:flex; gap:6px; margin-bottom:12px;">
-    <a class="btn {{ 'btn-primary' if view=='day' else 'btn-soft' }}" href="{{ url_for('calendar', view='day', date=selected_date.isoformat(), show_completed=1 if show_completed else None) }}">Hoy</a>
+    <a class="btn {{ 'btn-primary' if view=='day' and selected_date == today_date else 'btn-soft' }}" href="{{ url_for('calendar', view='day', date=today_date.isoformat(), show_completed=1 if show_completed else None) }}">Hoy</a>
     <a class="btn {{ 'btn-primary' if view=='week' else 'btn-soft' }}" href="{{ url_for('calendar', view='week', date=selected_date.isoformat(), show_completed=1 if show_completed else None) }}">Esta Semana</a>
     <a class="btn {{ 'btn-primary' if view=='next7' else 'btn-soft' }}" href="{{ url_for('calendar', view='next7', date=selected_date.isoformat(), show_completed=1 if show_completed else None) }}">Próximos 7 días</a>
     <a class="btn {{ 'btn-primary' if view=='month' else 'btn-soft' }}" href="{{ url_for('calendar', view='month', date=selected_date.isoformat(), show_completed=1 if show_completed else None) }}">Mes</a>

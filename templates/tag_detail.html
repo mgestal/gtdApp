@@ -37,15 +37,15 @@
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       {% if page > 1 %}
-        <a class="btn btn-soft" href="{{ url_for('tag_detail', tag_id=tag.id, page=1, location_pending='1' if location_pending else None) }}">« Primera</a>
-        <a class="btn btn-soft" href="{{ url_for('tag_detail', tag_id=tag.id, page=page-1, location_pending='1' if location_pending else None) }}">‹ Anterior</a>
+        <a class="btn btn-soft" href="{{ url_for('tag_detail', tag_id=tag.id, page=1, sort=sort_field or None, order=sort_order or None, location_pending='1' if location_pending else None) }}">« Primera</a>
+        <a class="btn btn-soft" href="{{ url_for('tag_detail', tag_id=tag.id, page=page-1, sort=sort_field or None, order=sort_order or None, location_pending='1' if location_pending else None) }}">‹ Anterior</a>
       {% else %}
         <span class="btn btn-soft disabled">« Primera</span>
         <span class="btn btn-soft disabled">‹ Anterior</span>
       {% endif %}
       {% if page < pages %}
-        <a class="btn btn-soft" href="{{ url_for('tag_detail', tag_id=tag.id, page=page+1, location_pending='1' if location_pending else None) }}">Siguiente ›</a>
-        <a class="btn btn-soft" href="{{ url_for('tag_detail', tag_id=tag.id, page=pages, location_pending='1' if location_pending else None) }}">Última »</a>
+        <a class="btn btn-soft" href="{{ url_for('tag_detail', tag_id=tag.id, page=page+1, sort=sort_field or None, order=sort_order or None, location_pending='1' if location_pending else None) }}">Siguiente ›</a>
+        <a class="btn btn-soft" href="{{ url_for('tag_detail', tag_id=tag.id, page=pages, sort=sort_field or None, order=sort_order or None, location_pending='1' if location_pending else None) }}">Última »</a>
       {% else %}
         <span class="btn btn-soft disabled">Siguiente ›</span>
         <span class="btn btn-soft disabled">Última »</span>
@@ -60,9 +60,21 @@
         <thead>
           <tr>
             <th style="width:58px;"></th>
-            <th>Tarea</th>
-            <th style="width:100px;">Fecha</th>
-            <th style="width:120px;">Proyecto/Carpeta</th>
+            <th>
+              <a href="{{ url_for('tag_detail', tag_id=tag.id, page=page, sort='title', order='desc' if sort_field == 'title' and sort_order == 'asc' else 'asc', location_pending='1' if location_pending else None) }}" style="text-decoration:none; color:inherit; cursor:pointer;">
+                Tarea {% if sort_field == 'title' %}{{ '↓' if sort_order == 'desc' else '↑' }}{% endif %}
+              </a>
+            </th>
+            <th style="width:100px;">
+              <a href="{{ url_for('tag_detail', tag_id=tag.id, page=page, sort='fecha', order='desc' if sort_field == 'fecha' and sort_order == 'asc' else 'asc', location_pending='1' if location_pending else None) }}" style="text-decoration:none; color:inherit; cursor:pointer;">
+                Fecha {% if sort_field == 'fecha' %}{{ '↓' if sort_order == 'desc' else '↑' }}{% endif %}
+              </a>
+            </th>
+            <th style="width:120px;">
+              <a href="{{ url_for('tag_detail', tag_id=tag.id, page=page, sort='ubicacion', order='desc' if sort_field == 'ubicacion' and sort_order == 'asc' else 'asc', location_pending='1' if location_pending else None) }}" style="text-decoration:none; color:inherit; cursor:pointer;">
+                Ubicación {% if sort_field == 'ubicacion' %}{{ '↓' if sort_order == 'desc' else '↑' }}{% endif %}
+              </a>
+            </th>
             <th style="width:120px;"></th>
           </tr>
         </thead>

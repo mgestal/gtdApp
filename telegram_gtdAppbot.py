@@ -54,15 +54,15 @@ def today_local() -> date:
 
 
 def load_bot_token() -> str:
-    token_path = BASE_DIR / ".token-gtdapp"
+    token_path = Path('/etc/gtdapp/telegram.token')
 
     if not token_path.exists():
-        raise RuntimeError("No existe el fichero .token-gtdapp con el token del bot")
+        raise RuntimeError("No existe /etc/gtdapp/telegram.token")
 
     token = token_path.read_text(encoding="utf-8").strip()
 
     if not token:
-        raise RuntimeError("El fichero .token-gtdapp está vacío")
+        raise RuntimeError("El fichero /etc/gtdapp/telegram.token está vacío")
 
     return token
 

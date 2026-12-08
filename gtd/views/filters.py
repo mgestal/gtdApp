@@ -113,6 +113,11 @@ def filter_run(filter_id: int):
     offset = (page - 1) * per_page
     recurring_due_join, effective_due_expr = recurring_effective_due_sql("t")
 
+    sort_field = request.args.get("sort", "").strip().lower()
+    sort_order = request.args.get("order", "asc").strip().lower()
+    if sort_order not in ("asc", "desc"):
+        sort_order = "asc"
+
     try:
         ast = parse_filter_expression(flt["expression"])
 
@@ -140,6 +145,14 @@ def filter_run(filter_id: int):
     total = int(total_row["c"]) if total_row else 0
     pages = max(1, (total + per_page - 1) // per_page)
 
+    order_clause = f"(t.completed_at IS NOT NULL) ASC, ({effective_due_expr} IS NULL) ASC, {effective_due_expr} ASC, t.id DESC"
+    if sort_field == "tarea":
+        order_clause = f"(t.completed_at IS NOT NULL) ASC, t.title {'DESC' if sort_order == 'desc' else 'ASC'}"
+    elif sort_field == "fecha":
+        order_clause = f"(t.completed_at IS NOT NULL) ASC, ({effective_due_expr} IS NULL) {'DESC' if sort_order == 'desc' else 'ASC'}, {effective_due_expr} {'DESC' if sort_order == 'desc' else 'ASC'}, t.id DESC"
+    elif sort_field == "ubicacion":
+        order_clause = f"(t.completed_at IS NOT NULL) ASC, COALESCE(p.name, fd.name, 'Inbox') {'DESC' if sort_order == 'desc' else 'ASC'}"
+
     # Página de resultados
     sql = (
         f"SELECT t.id, t.title, t.location, t.notes, {effective_due_expr} AS due_date, t.due_time, t.completed_at, t.recurrence_rule, t.priority, "
@@ -151,7 +164,7 @@ def filter_run(filter_id: int):
         "LEFT JOIN folders fd ON fd.id=t.folder_id "
         "LEFT JOIN folders pf ON pf.id=p.folder_id "
         f"WHERE {where_sql_effective} AND t.archived=0 AND t.deleted_at IS NULL AND (t.project_id IS NULL OR p.archived = 0) "
-        f"ORDER BY (t.completed_at IS NOT NULL) ASC, ({effective_due_expr} IS NULL) ASC, {effective_due_expr} ASC, t.id DESC "
+        f"ORDER BY {order_clause} "
         "LIMIT %s OFFSET %s"
     )
 
@@ -170,6 +183,8 @@ def filter_run(filter_id: int):
         pages=pages,
         total=total,
         per_page=per_page,
+        sort_field=sort_field,
+        sort_order=sort_order,
     )
 
 

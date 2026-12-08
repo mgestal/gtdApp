@@ -35,6 +35,11 @@ def proximo():
     page = max(page, 1)
     offset = (page - 1) * per_page
 
+    sort_field = request.args.get("sort", "fecha").strip().lower()
+    sort_order = request.args.get("order", "asc").strip().lower()
+    if sort_order not in ("asc", "desc"):
+        sort_order = "asc"
+
     recurring_due_join = (
         "LEFT JOIN ("
         "SELECT task_id, MAX(next_due_date) AS last_next_due_date "
@@ -51,6 +56,14 @@ def proximo():
         "ELSE t.due_date "
         "END"
     )
+
+    order_clause = f"({effective_due_expr} IS NULL) ASC, {effective_due_expr} ASC, (t.due_time IS NULL) ASC, t.due_time ASC, t.id DESC"
+    if sort_field == "tarea":
+        order_clause = f"t.title {'DESC' if sort_order == 'desc' else 'ASC'}"
+    elif sort_field == "fecha":
+        order_clause = f"({effective_due_expr} IS NULL) {'DESC' if sort_order == 'desc' else 'ASC'}, {effective_due_expr} {'DESC' if sort_order == 'desc' else 'ASC'}, t.id DESC"
+    elif sort_field == "ubicacion":
+        order_clause = f"COALESCE(p.name, fd.name, 'Inbox') {'DESC' if sort_order == 'desc' else 'ASC'}"
 
     # Total de tareas con fecha (si tu agenda incluye solo tareas con due_date)
     total_row = q1(
@@ -76,7 +89,7 @@ def proximo():
         "AND t.completed_at IS NULL "
         "AND t.deleted_at IS NULL "
         "AND (t.project_id IS NULL OR p.archived = 0) "
-        f"ORDER BY (t.completed_at IS NOT NULL) ASC, {effective_due_expr} ASC, (t.due_time IS NULL) ASC, t.due_time ASC, t.id DESC "
+        f"ORDER BY {order_clause} "
         "LIMIT %s OFFSET %s",
         (per_page, offset),
     )
@@ -100,11 +113,18 @@ def proximo():
         pages=pages,
         total=total,
         per_page=per_page,
+        sort_field=sort_field,
+        sort_order=sort_order,
     )
 
 @app.route("/today")
 def today():
     today_d = _today_madrid()
+
+    sort_field = request.args.get("sort", "fecha").strip().lower()
+    sort_order = request.args.get("order", "asc").strip().lower()
+    if sort_order not in ("asc", "desc"):
+        sort_order = "asc"
 
     recurring_due_join = (
         "LEFT JOIN ("
@@ -123,6 +143,26 @@ def today():
         "END"
     )
 
+    pending_order = "t.id DESC"
+    if sort_field == "tarea":
+        pending_order = f"t.title {'DESC' if sort_order == 'desc' else 'ASC'}"
+    elif sort_field == "ubicacion":
+        pending_order = f"COALESCE(p.name, fd.name, 'Inbox') {'DESC' if sort_order == 'desc' else 'ASC'}"
+
+    overdue_order = f"{effective_due_expr} ASC, t.id DESC"
+    if sort_field == "tarea":
+        overdue_order = f"t.title {'DESC' if sort_order == 'desc' else 'ASC'}"
+    elif sort_field == "fecha":
+        overdue_order = f"{effective_due_expr} {'DESC' if sort_order == 'desc' else 'ASC'}, t.id DESC"
+    elif sort_field == "ubicacion":
+        overdue_order = f"COALESCE(p.name, fd.name, 'Inbox') {'DESC' if sort_order == 'desc' else 'ASC'}"
+
+    done_order = "completed_at DESC, id DESC"
+    if sort_field == "tarea":
+        done_order = f"t.title {'DESC' if sort_order == 'desc' else 'ASC'}"
+    elif sort_field == "ubicacion":
+        done_order = f"COALESCE(p.name, fd.name, 'Inbox') {'DESC' if sort_order == 'desc' else 'ASC'}"
+
     pending_rows = q(
         f"SELECT t.id, t.title, t.location, t.notes, {effective_due_expr} AS due_date, t.due_time, t.completed_at, t.recurrence_rule, t.priority, "
         "p.name AS project_name, p.id AS project_id, "
@@ -134,7 +174,7 @@ def today():
         f"WHERE {effective_due_expr}=%s AND t.completed_at IS NULL "
         "AND t.deleted_at IS NULL "
         "AND (t.project_id IS NULL OR p.archived = 0) "
-        "ORDER BY t.id DESC",
+        f"ORDER BY {pending_order}",
         (today_d,)
     )
 
@@ -149,7 +189,7 @@ def today():
         f"WHERE {effective_due_expr} < %s AND t.completed_at IS NULL "
         "AND t.deleted_at IS NULL "
         "AND (t.project_id IS NULL OR p.archived = 0) "
-        f"ORDER BY {effective_due_expr} ASC, t.id DESC",
+        f"ORDER BY {overdue_order}",
         (today_d,)
     )
 
@@ -174,7 +214,7 @@ def today():
         "AND t.recurrence_rule IS NOT NULL AND TRIM(t.recurrence_rule) <> '' "
         "AND t.deleted_at IS NULL "
         ") "
-        "ORDER BY completed_at DESC, id DESC",
+        f"ORDER BY {done_order}",
         (today_d, today_d)
     )
 
@@ -192,6 +232,8 @@ def today():
         sub_counts=sub_counts,
         sub_map=sub_map,
         today=today_d,
+        sort_field=sort_field,
+        sort_order=sort_order,
     )
 
 
@@ -354,7 +396,7 @@ def calendar_view():
 
     # Pendientes por due_date dentro de rango
     pending_rows = q(
-        f"SELECT t.id, t.title, t.location, t.notes, {effective_due_expr} AS due_date, t.completed_at, t.recurrence_rule, t.priority, "
+        f"SELECT t.id, t.title, t.location, t.notes, {effective_due_expr} AS due_date, t.due_time, t.completed_at, t.recurrence_rule, t.priority, "
         "p.name AS project_name, p.id AS project_id, "
         "fd.id AS folder_id, fd.name AS folder_name "
         "FROM tasks t "
@@ -373,7 +415,7 @@ def calendar_view():
 
     # Completadas según completed_at (independiente due_date)
     completed_rows = q(
-        "SELECT t.id, t.title, t.location, t.notes, t.due_date, t.completed_at, t.recurrence_rule, t.priority, "
+        "SELECT t.id, t.title, t.location, t.notes, t.due_date, t.due_time, t.completed_at, t.recurrence_rule, t.priority, "
         "p.name AS project_name, p.id AS project_id, "
         "fd.id AS folder_id, fd.name AS folder_name "
         "FROM tasks t "
@@ -423,7 +465,7 @@ def calendar_view():
         if show_completed:
             week_list_rows = q(
                 "SELECT * FROM ("
-                f"SELECT t.id, t.title, t.location, t.notes, {effective_due_expr} AS due_date, t.completed_at, t.recurrence_rule, t.priority, "
+                f"SELECT t.id, t.title, t.location, t.notes, {effective_due_expr} AS due_date, t.due_time, t.completed_at, t.recurrence_rule, t.priority, "
                 "p.name AS project_name, p.id AS project_id, "
                 "fd.name AS folder_name, fd.id AS folder_id "
                 "FROM tasks t "
@@ -437,7 +479,7 @@ def calendar_view():
                 "AND t.deleted_at IS NULL "
                 "AND (t.project_id IS NULL OR p.archived = 0) "
                 "UNION ALL "
-                "SELECT t.id, t.title, t.location, t.notes, COALESCE(t.due_date, DATE(t.completed_at)) AS due_date, "
+                "SELECT t.id, t.title, t.location, t.notes, COALESCE(t.due_date, DATE(t.completed_at)) AS due_date, t.due_time, "
                 "t.completed_at, t.recurrence_rule, t.priority, "
                 "p.name AS project_name, p.id AS project_id, "
                 "fd.name AS folder_name, fd.id AS folder_id "
@@ -454,7 +496,7 @@ def calendar_view():
             )
         else:
             week_list_rows = q(
-                f"SELECT t.id, t.title, t.location, t.notes, {effective_due_expr} AS due_date, t.completed_at, t.recurrence_rule, t.priority, "
+                f"SELECT t.id, t.title, t.location, t.notes, {effective_due_expr} AS due_date, t.due_time, t.completed_at, t.recurrence_rule, t.priority, "
                 "p.name AS project_name, p.id AS project_id, "
                 "fd.name AS folder_name, fd.id AS folder_id "
                 "FROM tasks t "
@@ -500,6 +542,7 @@ def calendar_view():
 
 
 @app.route("/next")
+@app.route("/next")
 def next_actions():
     per_page = cfg_int(["app", "pagination", "nextactions_per_page"], default=25, min_v=5, max_v=500)
     recurring_due_join, effective_due_expr = recurring_effective_due_sql("t")
@@ -509,6 +552,19 @@ def next_actions():
     except ValueError:
         page = 1
     page = max(page, 1)
+
+    sort_field = request.args.get("sort", "fecha").strip().lower()
+    sort_order = request.args.get("order", "asc").strip().lower()
+    if sort_order not in ("asc", "desc"):
+        sort_order = "asc"
+
+    order_clause = f"({effective_due_expr} IS NULL) ASC, {effective_due_expr} ASC, t.id DESC"
+    if sort_field == "tarea":
+        order_clause = f"t.title {'DESC' if sort_order == 'desc' else 'ASC'}"
+    elif sort_field == "fecha":
+        order_clause = f"({effective_due_expr} IS NULL) {'DESC' if sort_order == 'desc' else 'ASC'}, {effective_due_expr} {'DESC' if sort_order == 'desc' else 'ASC'}, t.id DESC"
+    elif sort_field == "ubicacion":
+        order_clause = f"COALESCE(p.name, fd.name, 'Inbox') {'DESC' if sort_order == 'desc' else 'ASC'}"
 
     tag = q1("SELECT id FROM tags WHERE name=%s", (role_tag("next_action"),))
 
@@ -549,7 +605,7 @@ def next_actions():
             "AND t.completed_at IS NULL "
             "AND t.deleted_at IS NULL "
             "AND (t.project_id IS NULL OR p.archived = 0) "
-            f"ORDER BY ({effective_due_expr} IS NULL) ASC, {effective_due_expr} ASC, t.id DESC "
+            f"ORDER BY {order_clause} "
             "LIMIT %s OFFSET %s",
             (tag["id"], per_page, offset)
         )
@@ -569,4 +625,6 @@ def next_actions():
         pages=pages,
         total=total,
         per_page=per_page,
+        sort_field=sort_field,
+        sort_order=sort_order,
     )

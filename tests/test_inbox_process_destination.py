@@ -31,24 +31,33 @@ class InboxProcessDestinationTests(unittest.TestCase):
              patch_all("role_folder_exists", return_value=True):
             return inbox_views.inbox_process()
 
-    def test_destination_type_and_item_selects(self):
+    def test_destination_type_and_item_inputs(self):
         html = self._render()
         type_select = re.search(r'<select[^>]*id="ipDestType".*?</select>', html, re.S)
         self.assertIsNotNone(type_select)
         # Sin opción «Sin destino»: carpeta (por defecto) y proyecto, en ese orden
         self.assertEqual(re.findall(r'<option value="([^"]*)"', type_select.group(0)), ["folder", "project"])
 
-        item_select = re.search(r'<select[^>]*id="ipDestItem".*?</select>', html, re.S)
-        self.assertIsNotNone(item_select)
-        self.assertNotIn("ipDestList", html)  # ya no hay datalist mixto
-
-        # Las opciones de cada tipo están disponibles para que el JS rellene el segundo desplegable
-        for f in FOLDERS:
-            self.assertRegex(html, rf'data-type="folder"[^>]*value="folder:{f["id"]}"[^>]*>📂 {f["name"]}<')
-        for p in PROJECTS:
-            self.assertRegex(html, rf'data-type="project"[^>]*value="project:{p["id"]}"[^>]*>💼 {p["name"]}<')
-        # El valor enviado sigue siendo el campo destination (tipo:id)
+        # Ahora ipDestItem es un input con autocompletado en lugar de select
+        self.assertIn('id="ipDestItem"', html)
+        self.assertIn('class="input ip-dest-input"', html)
+        
+        # Verificar que hay un campo hidden para enviar el valor real
+        self.assertIn('id="ipDestValue"', html)
         self.assertIn('name="destination"', html)
+        
+        # Verificar que el dropdown existe
+        self.assertIn('id="ipDestDropdown"', html)
+        self.assertIn('class="ip-dest-dropdown"', html)
+
+        # Las carpetas y proyectos deben estar en el HTML como datos para el JavaScript
+        # Verificar que están en el script como datos en la variable allData
+        for f in FOLDERS:
+            self.assertIn(f'folder:{f["id"]}', html)
+            self.assertIn(f'📂 {f["name"]}', html)
+        for p in PROJECTS:
+            self.assertIn(f'project:{p["id"]}', html)
+            self.assertIn(f'💼 {p["name"]}', html)
 
     def test_create_destination_dialog(self):
         html = self._render()
@@ -64,3 +73,4 @@ class InboxProcessDestinationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

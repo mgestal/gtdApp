@@ -160,9 +160,9 @@
       <thead>
         <tr>
           <th style="width:58px;"></th>
-          <th>Tarea</th>
-          <th style="width:90px;">Fecha</th>
-          <th style="width:160px;">Ubicación</th>
+          <th><a href="{{ url_for('next_actions', sort='tarea', order='desc' if sort_field == 'tarea' and sort_order == 'asc' else 'asc') }}">Tarea {% if sort_field == 'tarea' %}{{ '↓' if sort_order == 'desc' else '↑' }}{% endif %}</a></th>
+          <th style="width:90px;"><a href="{{ url_for('next_actions', sort='fecha', order='desc' if sort_field == 'fecha' and sort_order == 'asc' else 'asc') }}">Fecha {% if sort_field == 'fecha' %}{{ '↓' if sort_order == 'desc' else '↑' }}{% endif %}</a></th>
+          <th style="width:160px;"><a href="{{ url_for('next_actions', sort='ubicacion', order='desc' if sort_field == 'ubicacion' and sort_order == 'asc' else 'asc') }}">Ubicación {% if sort_field == 'ubicacion' %}{{ '↓' if sort_order == 'desc' else '↑' }}{% endif %}</a></th>
           <th style="width:95px;"></th>
         </tr>
       </thead>

@@ -17,6 +17,61 @@
   .ip-new-dest .modal-body { display:grid; gap:10px; }
   .ip-new-dest-error { color: #b00020; font-size: 13px; }
   .ip-question { font-size: 13px; color: var(--muted); margin-top: 14px; }
+
+  /* Estilos para el autocomplete */
+  .ip-dest-autocomplete {
+    position: relative;
+  }
+
+  .ip-dest-input {
+    width: 100%;
+  }
+
+  .ip-dest-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 6px 6px;
+    max-height: 240px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    z-index: 1000;
+    display: none;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  }
+
+  .ip-dest-dropdown.open {
+    display: block;
+  }
+
+  .ip-dest-option {
+    padding: 8px 12px;
+    cursor: pointer;
+    color: var(--text);
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .ip-dest-option:hover {
+    background: #f5f5f5;
+  }
+
+  .ip-dest-option.selected {
+    background: #e8d5dc;
+  }
+
+  .ip-dest-option-empty {
+    padding: 8px 12px;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+  }
 </style>
 
 <div class="page-title">
@@ -83,11 +138,11 @@
               <option value="folder" selected>📂 Carpeta</option>
               <option value="project">💼 Proyecto</option>
             </select>
-            <select class="input" id="ipDestItem" name="destination" aria-label="Carpeta o proyecto de destino">
-              <option value="">Sin destino</option>
-              {% for f in all_folders %}<option data-type="folder" value="folder:{{ f.id }}">📂 {{ f.name }}</option>{% endfor %}
-              {% for p in all_projects %}<option data-type="project" value="project:{{ p.id }}">💼 {{ p.name }}</option>{% endfor %}
-            </select>
+            <div class="ip-dest-autocomplete">
+              <input class="input ip-dest-input" id="ipDestItem" placeholder="Sin destino" autocomplete="off" aria-label="Carpeta o proyecto de destino">
+              <input type="hidden" id="ipDestValue" name="destination" value="">
+              <div class="ip-dest-dropdown" id="ipDestDropdown"></div>
+            </div>
             <button class="btn btn-soft" type="button" id="ipDestNew" title="Crear carpeta o proyecto" aria-label="Crear carpeta o proyecto">＋</button>
           </div>
           <div class="hint">Opcional para Acción siguiente, Delegar y Programar. Sin destino, la tarea sigue en el Inbox. Al convertir en proyecto, la carpeta donde se crea.</div>
@@ -162,19 +217,148 @@
   const actionInput = document.getElementById('ipAction');
   const destType = document.getElementById('ipDestType');
   const destItem = document.getElementById('ipDestItem');
+  const destDropdown = document.getElementById('ipDestDropdown');
   const dateInput = document.getElementById('ipDueDate');
-  // Se guardan todas las opciones y el segundo desplegable se rellena solo con las del tipo elegido
-  const itemOptions = [...destItem.querySelectorAll('option[data-type]')];
-  const emptyLabel = destItem.querySelector('option[value=""]').textContent;
 
-  function fillItems(){
-    destItem.replaceChildren(new Option(emptyLabel, ''),
-                             ...itemOptions.filter(o => o.dataset.type === destType.value));
-    destItem.value = '';
-    destItem.setCustomValidity('');
+  // Datos de carpetas y proyectos
+  const allData = [
+    { value: '', label: 'Sin destino', type: 'empty' },
+    {% for f in all_folders %}{
+      value: 'folder:{{ f.id }}',
+      label: '📂 {{ f.name }}',
+      type: 'folder',
+      name: '{{ f.name }}'
+    },{% endfor %}
+    {% for p in all_projects %}{
+      value: 'project:{{ p.id }}',
+      label: '💼 {{ p.name }}',
+      type: 'project',
+      name: '{{ p.name }}'
+    }{% if not loop.last %},{% endif %}{% endfor %}
+  ];
+
+  let currentValue = '';
+  let filteredItems = [];
+
+  function normalizeString(str) {
+    return str.toLowerCase().trim().replace(/\s+/g, ' ');
   }
-  destType.addEventListener('change', () => { fillItems(); destItem.focus(); });
-  fillItems();
+
+  function filterItems() {
+    const searchText = normalizeString(destItem.value);
+    const currentType = destType.value;
+
+    filteredItems = allData.filter(item => {
+      if (item.type === 'empty') return true;
+      if (item.type !== currentType) return false;
+      return normalizeString(item.name).includes(searchText);
+    });
+
+    renderDropdown();
+  }
+
+  function renderDropdown() {
+    destDropdown.innerHTML = '';
+
+    if (filteredItems.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'ip-dest-option-empty';
+      empty.textContent = 'Sin resultados';
+      destDropdown.appendChild(empty);
+      return;
+    }
+
+    filteredItems.forEach((item, index) => {
+      const option = document.createElement('div');
+      option.className = 'ip-dest-option';
+      if (item.value === currentValue) option.classList.add('selected');
+      option.textContent = item.label;
+      option.dataset.value = item.value;
+      option.addEventListener('click', () => selectItem(item.value));
+      option.addEventListener('mouseover', () => highlightItem(index));
+      destDropdown.appendChild(option);
+    });
+
+    destDropdown.classList.add('open');
+  }
+
+  function selectItem(value) {
+    currentValue = value;
+    const item = allData.find(i => i.value === value);
+    if (item) {
+      destItem.value = item.name === undefined ? '' : item.name;
+      document.getElementById('ipDestValue').value = value;
+    } else {
+      destItem.value = '';
+      document.getElementById('ipDestValue').value = '';
+    }
+    closeDropdown();
+  }
+
+  function closeDropdown() {
+    destDropdown.classList.remove('open');
+  }
+
+  function highlightItem(index) {
+    const options = destDropdown.querySelectorAll('.ip-dest-option');
+    options.forEach((opt, i) => {
+      opt.classList.toggle('selected', i === index);
+    });
+  }
+
+  destItem.addEventListener('input', filterItems);
+  destItem.addEventListener('focus', () => {
+    if (!destDropdown.classList.contains('open')) {
+      filterItems();
+    }
+  });
+
+  destItem.addEventListener('blur', () => {
+    setTimeout(closeDropdown, 200);
+  });
+
+  destItem.addEventListener('keydown', (e) => {
+    if (!destDropdown.classList.contains('open')) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        filterItems();
+      }
+      return;
+    }
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      const options = destDropdown.querySelectorAll('.ip-dest-option');
+      const current = destDropdown.querySelector('.ip-dest-option.selected');
+      const currentIndex = Array.from(options).indexOf(current);
+      highlightItem(Math.min(currentIndex + 1, options.length - 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      const options = destDropdown.querySelectorAll('.ip-dest-option');
+      const current = destDropdown.querySelector('.ip-dest-option.selected');
+      const currentIndex = Array.from(options).indexOf(current);
+      highlightItem(Math.max(currentIndex - 1, 0));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const selected = destDropdown.querySelector('.ip-dest-option.selected');
+      if (selected) {
+        selectItem(selected.dataset.value);
+      }
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      closeDropdown();
+      destItem.blur();
+    }
+  });
+
+  destType.addEventListener('change', () => {
+    currentValue = '';
+    destItem.value = '';
+    document.getElementById('ipDestValue').value = '';
+    destItem.setCustomValidity('');
+    filterItems();
+    destItem.focus();
+  });
 
   // Ventana «＋»: crea la carpeta o el proyecto y lo deja seleccionado como destino
   const newDialog = document.getElementById('ipNewDestDialog');
@@ -214,13 +398,26 @@
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) { showNewError(data.error || 'No se pudo crear'); return; }
-      const opt = new Option(data.label, data.value);
-      opt.dataset.type = data.type;
-      itemOptions.push(opt);
-      if (data.type === 'folder') newParent.add(new Option(data.label, data.value.split(':')[1]));
+      
+      // Agregar el nuevo elemento a allData
+      allData.push({
+        value: data.value,
+        label: data.label,
+        type: data.type,
+        name: data.name || newName.value
+      });
+
+      // Agregar a la lista de carpetas padre en el formulario de crear destino
+      if (data.type === 'folder') {
+        newParent.add(new Option(data.label, data.value.split(':')[1]));
+      }
+
+      // Seleccionar el nuevo elemento
       destType.value = data.type;
-      fillItems();
-      destItem.value = data.value;
+      currentValue = data.value;
+      destItem.value = data.name || newName.value;
+      document.getElementById('ipDestValue').value = data.value;
+      filterItems();
       newDialog.close();
       destItem.focus();
     } catch (e) {
@@ -235,8 +432,8 @@
     destItem.setCustomValidity('');
     const needs = btn.dataset.needs;
     if (needs === 'date' && !dateInput.value) { dateInput.focus(); if (dateInput.showPicker) { try { dateInput.showPicker(); } catch (e) {} } return false; }
-    if (needs === 'dest' && !destItem.value) { destItem.focus(); return false; }
-    if (needs === 'folder' && destItem.value.startsWith('project:')) {
+    if (needs === 'dest' && !currentValue) { destItem.focus(); return false; }
+    if (needs === 'folder' && currentValue.startsWith('project:')) {
       destItem.setCustomValidity('El proyecto se crea en una carpeta: elige una carpeta o deja el destino vacío');
       destItem.reportValidity(); destItem.focus(); return false;
     }

@@ -79,14 +79,14 @@ def load_reminder_token() -> str:
     from telegram_gtdAppbot import load_bot_token
 
     root = Path(__file__).resolve().parent
-    if (root / ".token-gtdapp").is_file():
+    if (Path('/etc/gtdapp/telegram.token')).is_file():
         return load_bot_token()
-    token_file = root / "instance" / ".token-gtdapp"
+    token_file = Path('/etc/gtdapp/telegram.token')
     if not token_file.is_file():
-        raise RuntimeError("No existe el fichero .token-gtdapp en la raíz ni en instance/")
+        raise RuntimeError("No existe /etc/gtdapp/telegram.token")
     token = token_file.read_text(encoding="utf-8").strip()
     if not token:
-        raise RuntimeError("El fichero .token-gtdapp está vacío")
+        raise RuntimeError("El fichero /etc/gtdapp/telegram.token está vacío")
     return token
 
 

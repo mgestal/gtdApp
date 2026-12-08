@@ -107,7 +107,7 @@
       }
 
       .folder-table-wrap {
-        overflow-x: visible;
+        overflow-x: auto;
       }
 
       .folder-table-wrap .table {
@@ -122,7 +122,7 @@
       }
 
       .folder-table-wrap .table th:nth-child(1) { width: 52px !important; }
-      .folder-table-wrap .table th:nth-child(4) { width: 68px !important; }
+      .folder-table-wrap .table th:nth-child(4) { width: auto !important; min-width: 68px !important; }
 
       .folder-table-wrap .table th,
       .folder-table-wrap .table td {
@@ -135,7 +135,7 @@
       }
 
       .folder-completed-wrap {
-        overflow-x: visible;
+        overflow-x: auto;
       }
 
       .folder-completed-wrap .table th:nth-child(3),
@@ -327,7 +327,7 @@
                 </div>
               </div>
               
-              <div data-task-tags="{{ t.id }}" style="display:flex; flex-wrap:wrap; gap:4px;">
+              <div data-task-tags="{{ t.id }}" style="display:flex; flex-wrap:wrap; gap:4px; width:100%;">
                 {% if t.recurrence_rule %}<a class="pill taglink" style="font-size:10px;" href="{{ url_for('task_periodic_history', task_id=t.id, next=request.full_path) }}">⟲ periódica</a>{% set _pb = periodic_occurrences_badge(t) %}{% if _pb %}<span class="pill-progress">{{ _pb }}</span>{% endif %}{% endif %}
                 {% for tag in tags_map.get(t.id, []) %}
                   <a class="tagchip taglink" style="margin:0; font-size:9px;" href="{{ url_for('tag_detail', tag_id=tag.id) }}">@{{ tag.name }}</a>
@@ -506,7 +506,7 @@
                 <span class="task-title-text">{{ t.title | linkify_title }}{{ reminder_badge(t.id) }}</span>
               </div>
               
-              <div data-task-tags="{{ t.id }}" style="display:flex; flex-wrap:wrap; gap:4px;">
+              <div data-task-tags="{{ t.id }}" style="display:flex; flex-wrap:wrap; gap:4px; width:100%;">
                 {% if t.recurrence_rule %}<a class="pill taglink" style="font-size:10px;" href="{{ url_for('task_periodic_history', task_id=t.id, next=request.full_path) }}">⟲ periódica</a>{% set _pb = periodic_occurrences_badge(t) %}{% if _pb %}<span class="pill-progress">{{ _pb }}</span>{% endif %}{% endif %}
                 {% for tag in completed_tags_map.get(t.id, []) %}
                   <a class="tagchip taglink" style="margin:0; font-size:9px;" href="{{ url_for('tag_detail', tag_id=tag.id) }}">@{{ tag.name }}</a>

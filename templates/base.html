@@ -73,7 +73,7 @@
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/emoji-icon-192.png') }}?v=3">
   <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='icons/emoji-icon-192.png') }}?v=3">
   <link rel="shortcut icon" type="image/png" href="{{ url_for('static', filename='icons/emoji-icon-192.png') }}?v=3">
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=16) }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=19) }}">
 
   <style>
 
@@ -261,10 +261,10 @@
         <a title="Admin" class="btn btn-soft" href="{{ url_for('admin') }}">⚙️</a>
         <a title="Manual" class="btn btn-soft" href="{{ url_for('manual') }}">❓</a>
         {% if auth_enabled and logout_csrf %}
-        <form method="post" action="{{ url_for('auth_logout') }}" style="display:inline;margin:0">
+        <form id="logoutForm" method="post" action="{{ url_for('auth_logout') }}" style="display:none">
           <input type="hidden" name="csrf_token" value="{{ logout_csrf }}">
-          <button title="Cerrar sesión" class="btn btn-soft" type="submit">🚪</button>
         </form>
+        <button id="logoutBtn" title="Cerrar sesión" class="btn btn-soft">🚪</button>
         {% endif %}
       </div>
     </div>
@@ -559,6 +559,24 @@
     </form>
   </dialog>
 
+  <dialog class="modal" id="logoutConfirmModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">Cerrar sesión</div>
+        </div>
+        <button type="button" class="btn btn-soft" id="closeLogoutConfirm" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>¿Estás seguro de que quieres cerrar sesión?</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" id="confirmLogout">Cerrar sesión</button>
+        <button type="button" class="btn btn-soft" id="cancelLogout">Cancelar</button>
+      </div>
+    </div>
+  </dialog>
+
   <script>
     (function () {
       const dlg = document.getElementById('addTaskModal');
@@ -586,10 +604,57 @@
           if (!inDialog) closeModal();
         });
       }
+
+      // Logout confirmation modal
+      const logoutBtn = document.getElementById('logoutBtn');
+      const logoutConfirmModal = document.getElementById('logoutConfirmModal');
+      const confirmLogoutBtn = document.getElementById('confirmLogout');
+      const cancelLogoutBtn = document.getElementById('cancelLogout');
+      const closeLogoutConfirmBtn = document.getElementById('closeLogoutConfirm');
+      const logoutForm = document.getElementById('logoutForm');
+
+      if (logoutBtn) {
+        logoutBtn.addEventListener('click', () => {
+          if (logoutConfirmModal && logoutConfirmModal.showModal) {
+            logoutConfirmModal.showModal();
+          }
+        });
+      }
+
+      if (confirmLogoutBtn) {
+        confirmLogoutBtn.addEventListener('click', () => {
+          if (logoutForm) logoutForm.submit();
+        });
+      }
+
+      if (cancelLogoutBtn) {
+        cancelLogoutBtn.addEventListener('click', () => {
+          if (logoutConfirmModal && logoutConfirmModal.close) {
+            logoutConfirmModal.close();
+          }
+        });
+      }
+
+      if (closeLogoutConfirmBtn) {
+        closeLogoutConfirmBtn.addEventListener('click', () => {
+          if (logoutConfirmModal && logoutConfirmModal.close) {
+            logoutConfirmModal.close();
+          }
+        });
+      }
+
+      if (logoutConfirmModal) {
+        logoutConfirmModal.addEventListener('click', (e) => {
+          const rect = logoutConfirmModal.getBoundingClientRect();
+          const inDialog = rect.top <= e.clientY && e.clientY <= rect.top + rect.height
+                        && rect.left <= e.clientX && e.clientX <= rect.left + rect.width;
+          if (!inDialog) logoutConfirmModal.close();
+        });
+      }
     })();
   </script>
   <script src="{{ url_for('static', filename='audio.js', v=9) }}"></script>
-  <script src="{{ url_for('static', filename='location_alerts.js', v=5) }}"></script>
+  <script src="{{ url_for('static', filename='location_alerts.js', v=6) }}"></script>
   
   <script>
     function toggleTreeNode(nodeId, iconId, storageKey){

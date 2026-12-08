@@ -199,7 +199,13 @@ def client_ip() -> str:
 def safe_next(target: Optional[str]) -> Optional[str]:
     if not target or not target.startswith("/") or target.startswith("//") or "\\" in target:
         return None
-    return target
+    # Solo permitir redirecciones a rutas conocidas (no /admin ni otras rutas administrativas)
+    # que pueden causar problemas de autenticación
+    allowed_prefixes = ("/inbox", "/folder", "/project", "/tag", "/today", "/week", "/calendar",
+                       "/search", "/review", "/periodic", "/next", "/dashboard", "/home", "/")
+    if any(target.startswith(prefix) for prefix in allowed_prefixes):
+        return target
+    return None
 
 
 def notify(text: str) -> None:

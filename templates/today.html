@@ -78,9 +78,9 @@
         <thead>
           <tr>
             <th style="width:58px;"></th>
-            <th>Tarea</th>
-            <th style="width:100px;">Fecha</th>
-            <th style="width:150px;">Ubicación</th>
+            <th><a href="{{ url_for('today', sort='tarea', order='desc' if sort_field == 'tarea' and sort_order == 'asc' else 'asc') }}">Tarea {% if sort_field == 'tarea' %}{{ '↓' if sort_order == 'desc' else '↑' }}{% endif %}</a></th>
+            <th style="width:100px;"><a href="{{ url_for('today', sort='fecha', order='desc' if sort_field == 'fecha' and sort_order == 'asc' else 'asc') }}">Fecha {% if sort_field == 'fecha' %}{{ '↓' if sort_order == 'desc' else '↑' }}{% endif %}</a></th>
+            <th style="width:150px;"><a href="{{ url_for('today', sort='ubicacion', order='desc' if sort_field == 'ubicacion' and sort_order == 'asc' else 'asc') }}">Ubicación {% if sort_field == 'ubicacion' %}{{ '↓' if sort_order == 'desc' else '↑' }}{% endif %}</a></th>
             <th style="width:82px;"></th>
           </tr>
         </thead>
@@ -182,9 +182,9 @@
         <thead>
           <tr>
             <th style="width:58px;"></th>
-            <th>Tarea</th>
-            <th style="width:100px;">Fecha</th>
-            <th style="width:150px;">Ubicación</th>
+            <th><a href="{{ url_for('today', sort='tarea', order='desc' if sort_field == 'tarea' and sort_order == 'asc' else 'asc') }}">Tarea {% if sort_field == 'tarea' %}{{ '↓' if sort_order == 'desc' else '↑' }}{% endif %}</a></th>
+            <th style="width:100px;"><a href="{{ url_for('today', sort='fecha', order='desc' if sort_field == 'fecha' and sort_order == 'asc' else 'asc') }}">Fecha {% if sort_field == 'fecha' %}{{ '↓' if sort_order == 'desc' else '↑' }}{% endif %}</a></th>
+            <th style="width:150px;"><a href="{{ url_for('today', sort='ubicacion', order='desc' if sort_field == 'ubicacion' and sort_order == 'asc' else 'asc') }}">Ubicación {% if sort_field == 'ubicacion' %}{{ '↓' if sort_order == 'desc' else '↑' }}{% endif %}</a></th>
             <th style="width:82px;"></th>
           </tr>
         </thead>
@@ -289,9 +289,9 @@
         <thead>
           <tr>
             <th style="width:58px;"></th>
-            <th>Tarea</th>
-            <th style="width:100px;">Hecha</th>
-            <th style="width:150px;">Ubicación</th>
+            <th><a href="{{ url_for('today', sort='tarea', order='desc' if sort_field == 'tarea' and sort_order == 'asc' else 'asc') }}">Tarea {% if sort_field == 'tarea' %}{{ '↓' if sort_order == 'desc' else '↑' }}{% endif %}</a></th>
+            <th style="width:100px;"><a href="{{ url_for('today', sort='fecha', order='desc' if sort_field == 'fecha' and sort_order == 'asc' else 'asc') }}">Hecha {% if sort_field == 'fecha' %}{{ '↓' if sort_order == 'desc' else '↑' }}{% endif %}</a></th>
+            <th style="width:150px;"><a href="{{ url_for('today', sort='ubicacion', order='desc' if sort_field == 'ubicacion' and sort_order == 'asc' else 'asc') }}">Ubicación {% if sort_field == 'ubicacion' %}{{ '↓' if sort_order == 'desc' else '↑' }}{% endif %}</a></th>
             <th style="width:82px;"></th>
           </tr>
         </thead>

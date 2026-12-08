@@ -1,9 +1,38 @@
 (function () {
+  const toggle = document.getElementById("notification-toggle");
+  const panel = document.getElementById("notification-panel");
+
+  // Siempre maneja el toggle, incluso sin location-alerts
+  if (toggle && panel) {
+    toggle.addEventListener("click", (event) => {
+      event.stopPropagation();
+      panel.hidden = !panel.hidden;
+      toggle.setAttribute("aria-expanded", String(!panel.hidden));
+    });
+
+    document.addEventListener("click", (event) => {
+      // Cierra el panel si está abierto y el click es fuera del panel y del toggle
+      const clickedToggle = event.target === toggle || toggle.contains(event.target);
+      const clickedPanel = panel.contains(event.target);
+      
+      if (!panel.hidden && !clickedToggle && !clickedPanel) {
+        panel.hidden = true;
+        toggle.setAttribute("aria-expanded", "false");
+      }
+    }, false);
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !panel.hidden) {
+        panel.hidden = true;
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.focus();
+      }
+    });
+  }
+
   const root = document.getElementById("location-alerts");
   const center = document.getElementById("notification-center");
   if (!root || !center) return;
-  const toggle = document.getElementById("notification-toggle");
-  const panel = document.getElementById("notification-panel");
   const count = document.getElementById("notification-count");
   const list = document.getElementById("notification-list");
   const status = document.getElementById("notification-status");
@@ -263,8 +292,6 @@
   }
 
   toggle.addEventListener("click", async () => {
-    panel.hidden = !panel.hidden;
-    toggle.setAttribute("aria-expanded", String(!panel.hidden));
     if (!panel.hidden) {
       try {
         await loadHistory();
@@ -273,6 +300,7 @@
       }
     }
   });
+
   document.addEventListener("gtd:task-toggled", async event => {
     const {taskId, completed} = event.detail;
     const items = history.filter(item => item.task_id === taskId);

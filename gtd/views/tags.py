@@ -238,6 +238,19 @@ def tag_type_tasks():
     page = max(page, 1)
     recurring_due_join, effective_due_expr = recurring_effective_due_sql("t")
 
+    sort_field = request.args.get("sort", "").strip().lower()
+    sort_order = request.args.get("order", "asc").strip().lower()
+    if sort_order not in ("asc", "desc"):
+        sort_order = "asc"
+
+    order_clause = f"(t.completed_at IS NOT NULL) ASC, ({effective_due_expr} IS NULL) ASC, {effective_due_expr} ASC, t.id DESC"
+    if sort_field == "title":
+        order_clause = f"(t.completed_at IS NOT NULL) ASC, t.title {'DESC' if sort_order == 'desc' else 'ASC'}"
+    elif sort_field == "fecha":
+        order_clause = f"(t.completed_at IS NOT NULL) ASC, ({effective_due_expr} IS NULL) {'DESC' if sort_order == 'desc' else 'ASC'}, {effective_due_expr} {'DESC' if sort_order == 'desc' else 'ASC'}, t.id DESC"
+    elif sort_field == "ubicacion":
+        order_clause = f"(t.completed_at IS NOT NULL) ASC, COALESCE(p.name, fd.name, 'Inbox') {'DESC' if sort_order == 'desc' else 'ASC'}"
+
     base_where = (
         "WHERE t.archived=0 AND t.deleted_at IS NULL "
         "AND (t.project_id IS NULL OR p.archived=0) "
@@ -263,7 +276,7 @@ def tag_type_tasks():
         f"{recurring_due_join}"
         "LEFT JOIN folders fd ON fd.id=t.folder_id "
         f"{base_where}"
-        f"ORDER BY (t.completed_at IS NOT NULL) ASC, ({effective_due_expr} IS NULL) ASC, {effective_due_expr} ASC, t.id DESC "
+        f"ORDER BY {order_clause} "
         "LIMIT %s OFFSET %s",
         type_params + (per_page, offset),
     )
@@ -280,6 +293,8 @@ def tag_type_tasks():
         pages=pages,
         total=total,
         per_page=per_page,
+        sort_field=sort_field,
+        sort_order=sort_order,
     )
 
 
@@ -308,6 +323,19 @@ def tag_detail(tag_id: int):
     archived_clause = "" if include_archived else "AND t.archived=0 "
     project_archived_clause = "" if include_archived else "AND (t.project_id IS NULL OR p.archived=0) "
     project_deleted_clause = "AND (t.project_id IS NULL OR p.deleted_at IS NULL) " if location_pending else ""
+
+    sort_field = request.args.get("sort", "").strip().lower()
+    sort_order = request.args.get("order", "asc").strip().lower()
+    if sort_order not in ("asc", "desc"):
+        sort_order = "asc"
+
+    order_clause = f"(t.completed_at IS NOT NULL) ASC, ({effective_due_expr} IS NULL) ASC, {effective_due_expr} ASC, t.id DESC"
+    if sort_field == "title":
+        order_clause = f"(t.completed_at IS NOT NULL) ASC, t.title {'DESC' if sort_order == 'desc' else 'ASC'}"
+    elif sort_field == "fecha":
+        order_clause = f"(t.completed_at IS NOT NULL) ASC, ({effective_due_expr} IS NULL) {'DESC' if sort_order == 'desc' else 'ASC'}, {effective_due_expr} {'DESC' if sort_order == 'desc' else 'ASC'}, t.id DESC"
+    elif sort_field == "ubicacion":
+        order_clause = f"(t.completed_at IS NOT NULL) ASC, COALESCE(p.name, fd.name, 'Inbox') {'DESC' if sort_order == 'desc' else 'ASC'}"
 
     # total de tareas con esa etiqueta
     total_row = q1(
@@ -343,7 +371,7 @@ def tag_detail(tag_id: int):
         f"{project_archived_clause}"
         f"{project_deleted_clause}"
         f"{completed_clause}"
-        f"ORDER BY (t.completed_at IS NOT NULL) ASC, ({effective_due_expr} IS NULL) ASC, {effective_due_expr} ASC, t.id DESC "
+        f"ORDER BY {order_clause} "
         "LIMIT %s OFFSET %s",
         (tag_id, per_page, offset),
     )
@@ -365,6 +393,8 @@ def tag_detail(tag_id: int):
         periodic_tag=is_periodic_tag_name(tag.get("name") or ""),
         periodic_history_url=url_for("periodic_history", tag_id=tag_id),
         location_pending=location_pending,
+        sort_field=sort_field,
+        sort_order=sort_order,
     )
 
 

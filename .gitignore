@@ -19,6 +19,8 @@ instance/config.docker.json
 instance/gmail_credentials.json
 instance/gmail_token.json
 instance/gmail_token.json-old
+instance/gmail_credentials.json.old
+instance/gmail_token.json.old-v2
 instance/telegram_chat.json
 
 # Apache config (datos del servidor)

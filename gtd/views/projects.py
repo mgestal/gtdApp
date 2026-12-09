@@ -135,7 +135,7 @@ def project_detail(project_id: int):
     )
 
     done_tasks = q(
-        "SELECT id, title, notes, due_date, due_time, completed_at, recurrence_rule, priority, project_board_status, project_board_order "
+        "SELECT id, title, location, notes, due_date, due_time, completed_at, recurrence_rule, priority, project_board_status, project_board_order "
         "FROM tasks "
         "WHERE project_id=%s AND completed_at IS NOT NULL AND archived=0 AND deleted_at IS NULL "
         "ORDER BY completed_at DESC, id",

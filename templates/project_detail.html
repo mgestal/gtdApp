@@ -636,6 +636,16 @@
             <td>
               <div class="task-title-row" style="font-weight:600; margin-bottom:4px;">
                 <span class="task-title-text">{{ t.title | linkify_title }}{{ reminder_badge(t.id) }}</span>
+                  {% if t.notes %}
+                    <a href="{{ url_for('task_edit', task_id=t.id, next=url_for('project_detail', project_id=project.id)) }}"
+                       title="{{ t.notes }}"
+                       style="text-decoration:none; font-size:0.9rem; opacity:.75;">📝</a>
+                  {% endif %}
+                  {% if t.location %}
+                    <a href="{{ location_to_href(t.location) }}" target="_blank" rel="noopener noreferrer"
+                       title="{{ t.location }}"
+                       style="text-decoration:none; font-size:0.9rem; opacity:.75;">📍</a>
+                  {% endif %}
               </div>
               <div data-task-tags="{{ t.id }}" style="display:flex; flex-wrap:wrap; gap:4px; width:100%;">
                 {% if t.recurrence_rule %}<a class="pill taglink" style="font-size:10px;" href="{{ url_for('task_periodic_history', task_id=t.id, next=request.full_path) }}">⟲ periódica</a>{% set _pb = periodic_occurrences_badge(t) %}{% if _pb %}<span class="pill-progress">{{ _pb }}</span>{% endif %}{% endif %}

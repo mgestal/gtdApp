@@ -123,6 +123,22 @@
           <td>Repite la tarea cada día laborable (de lunes a viernes). También puedes usar <code>cada día</code>, <code>cada semana</code> o <code>cada año</code>.</td>
         </tr>
         <tr>
+          <td><code>Regar plantas cada 3 días</code></td>
+          <td>Repite cada N días, semanas, meses o años (<code>cada 2 semanas</code>, <code>cada 6 meses</code>…).</td>
+        </tr>
+        <tr>
+          <td><code>Gimnasio cada lunes y jueves 19:00</code></td>
+          <td>Repite en esos días de la semana (también <code>cada lunes, miércoles y viernes</code> o <code>cada 2 semanas el lunes</code>). Sin fecha, empieza en la primera ocurrencia (hoy incluido).</td>
+        </tr>
+        <tr>
+          <td><code>Informe cada primer lunes de mes</code></td>
+          <td>Repite el primer, segundo, tercer, cuarto o último día de la semana indicado de cada mes (<code>cada último viernes del mes</code>).</td>
+        </tr>
+        <tr>
+          <td><code>Renovar DNI &gt;+30 *15-03</code></td>
+          <td>Fecha de inicio con <code>&gt;</code> (mismos formatos que <code>*</code>). Hasta ese día la tarea se ve atenuada con «empieza el dd-mm». También se puede poner en Editar tarea.</td>
+        </tr>
+        <tr>
           <td><code>Llamar proveedor ^alta @NextAction *hoy</code></td>
           <td>Asigna prioridad Alta al crear la tarea (también existe <code>^media</code> y <code>^baja</code>).</td>
         </tr>
@@ -595,6 +611,12 @@
         <div>
           <div style="font-weight:600; margin-bottom:4px;">Añadir pestaña al Inbox</div>
           <div class="hint">En la sección inferior del popup aparece la URL de la pestaña activa. Opcionalmente escribe un texto para reemplazar el enlace como título y selecciona una <strong>prioridad</strong> (Alta / Media / Baja). Pulsa <em>Añadir tarea</em> para guardarla en tu Inbox.</div>
+        </div>
+      </div>
+      <div class="list-row">
+        <div>
+          <div style="font-weight:600; margin-bottom:4px;">Suscribirse desde un calendario (ICS)</div>
+          <div class="hint">Con un token de <strong>Admin → Extensión de navegador (Chrome)</strong>, añade en tu calendario (Google «Desde URL», Apple, Outlook…) la dirección <code>{{ request.url_root }}api/extension/calendar.ics?token=TU_TOKEN</code>. Muestra en solo lectura las tareas pendientes con fecha (las periódicas, con su próxima fecha): con hora como eventos de 30 minutos y sin hora como eventos de día completo. Quien tenga la URL ve las tareas; si se filtra, revoca el token.</div>
         </div>
       </div>
     </div>

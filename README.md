@@ -50,9 +50,26 @@ Revisar cuentas @Finanzas *+3 h:09:00 cada mes
 Enviar propuesta ^alta @NextAction *hoy
 Preparar presentación Miércoles
 Llamar a "marcos@udc.es" 20:00
+Renovar DNI >+30 *15-03
+Gimnasio cada lunes y jueves 19:00
+Regar plantas cada 3 días
+Informe mensual cada primer lunes de mes
 ```
 
-Formato: `nombre [@etiqueta] [^alta|^media|^baja] [*fecha | hoy | mañana | lunes|martes|miércoles|jueves|viernes|sábado|domingo] [HH:MM | h:HH:MM] [#proyecto | #"proyecto con espacios"] [f:carpeta | f:"carpeta con espacios"] [cada día|semana|mes|año]`
+Formato: `nombre [@etiqueta] [^alta|^media|^baja] [*fecha | hoy | mañana | lunes|martes|miércoles|jueves|viernes|sábado|domingo] [>fecha de inicio] [HH:MM | h:HH:MM] [#proyecto | #"proyecto con espacios"] [f:carpeta | f:"carpeta con espacios"] [cada …]`
+
+Notas sobre la fecha de inicio:
+
+- `>fecha` (mismos formatos que `*fecha`: `>+7`, `>lunes`, `>mañana`, `>25-12`) fija la fecha de inicio. También se puede indicar en Editar tarea.
+- Hasta ese día la tarea sigue visible en todas las vistas, pero atenuada y con la marca «empieza el dd-mm».
+
+Notas sobre la recurrencia (`cada …`):
+
+- `cada día`, `cada semana`, `cada mes`, `cada año`, `cada laboral`.
+- `cada N días|semanas|meses|años` (p. ej. `cada 2 semanas`).
+- `cada lunes y jueves`, `cada lunes, miércoles y viernes`, `cada 2 semanas el lunes`.
+- `cada primer|segundo|tercer|cuarto|último <día> de mes` (p. ej. `cada último viernes del mes`).
+- Si se indican días de la semana y no hay fecha, la tarea toma como fecha la primera ocurrencia (hoy incluido).
 
 Las comillas dobles conservan como texto literal su contenido y no se guardan en el título; por ejemplo, `"20:00"` no fija la hora y `"marcos@udc.es"` no crea una etiqueta.
 
@@ -109,6 +126,14 @@ prioridad:alta & !done
 - Cambios locales de carpeta, proyecto o etiquetas no generan conflicto
 - Borrado remoto: si se elimina un evento en Google, la tarea se archiva en GTD
 - Calendario objetivo configurable (`app.calendar_sync.calendar_id` en `config.json`)
+
+### Feed ICS (suscripción de solo lectura)
+
+- URL: `https://<servidor>/<app>/api/extension/calendar.ics?token=<token API>` (el token se genera en Admin → Extensión de navegador (Chrome), el mismo que usa la extensión).
+- Se suscribe desde cualquier calendario (Google Calendar «Desde URL», Apple Calendar, Thunderbird, Outlook…).
+- Incluye las tareas pendientes con fecha (no completadas, archivadas ni en la papelera); las periódicas, solo con su próxima fecha.
+- Con hora → evento de 30 minutos; sin hora → evento de día completo. Cada evento enlaza a Editar tarea.
+- Cualquiera que tenga la URL ve las tareas: revoca el token en ese mismo panel si se filtra.
 
 ### Papelera
 

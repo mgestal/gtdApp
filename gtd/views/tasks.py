@@ -1,7 +1,6 @@
 """Tareas: crear, entrada rápida, editar, borrar, posponer, completar, mover."""
 from __future__ import annotations
 
-import re
 from datetime import date, datetime, timedelta
 from typing import Any, Optional, Tuple
 from zoneinfo import ZoneInfo
@@ -19,11 +18,13 @@ from gtd.lookups import find_folder_by_name, find_project_by_name_active, get_or
 from gtd.quick_entry import (
     extract_due_date_from_quick,
     extract_due_time_from_quick,
+    extract_start_date_from_quick,
     parse_due_time_token,
     parse_quick_entry,
     parse_tags_csv,
     parse_task_quick_entry,
-    RECURRENCE_PATTERNS,
+    extract_recurrence_from_quick,
+    first_occurrence_date,
 )
 from gtd.kanban_board import _project_board_is_initialized, _project_board_status_for_task
 from gtd.recurrence import (
@@ -123,13 +124,14 @@ def task_create():
                     )
 
         task_id = exec_sql(
-            "INSERT INTO tasks(title, project_id, folder_id, due_date, due_time, recurrence_rule, priority, sort_order) VALUES(%s,%s,%s,%s,%s,%s,%s,%s)",
+            "INSERT INTO tasks(title, project_id, folder_id, due_date, due_time, start_date, recurrence_rule, priority, sort_order) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s)",
             (
                 title,
                 project_id,
                 folder_id,
                 due_date,
                 due_time,
+                entry.start_date,
                 recurrence,
                 priority,
                 next_project_task_sort_order(project_id) if project_id else None,
@@ -256,13 +258,14 @@ def task_quick_add():
         #    - si hay project_id => la tarea va al proyecto
         #    - si no hay project_id => va a la carpeta (si existe)
         task_id = exec_sql(
-            "INSERT INTO tasks(title, project_id, folder_id, due_date, due_time, recurrence_rule, priority, sort_order) VALUES(%s,%s,%s,%s,%s,%s,%s,%s)",
+            "INSERT INTO tasks(title, project_id, folder_id, due_date, due_time, start_date, recurrence_rule, priority, sort_order) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s)",
             (
                 title,
                 project_id,
                 folder_id,
                 due_date,
                 due_time,
+                entry.start_date,
                 recurrence,
                 priority,
                 next_project_task_sort_order(project_id) if project_id else None,
@@ -296,7 +299,7 @@ def task_edit(task_id: int):
 
     # ---------- load task ----------
     task = q1(
-        "SELECT id, title, notes, location, due_date, due_time, project_id, folder_id, recurrence_rule, max_occurrences, priority, completed_at, archived, deleted_at "
+        "SELECT id, title, notes, location, due_date, due_time, start_date, project_id, folder_id, recurrence_rule, max_occurrences, priority, completed_at, archived, deleted_at "
         "FROM tasks WHERE id=%s",
         (task_id,),
     )
@@ -340,6 +343,7 @@ def task_edit(task_id: int):
         location = (request.form.get("location") or "").strip() or None
         due_raw = (request.form.get("due_date") or "").strip()
         due_time_raw = (request.form.get("due_time") or "").strip()
+        start_field = request.form.get("start_date")  # None = el formulario no lo trae: se conserva
         recurrence = (request.form.get("recurrence_rule") or "").strip() or None
         max_occurrences_raw = (request.form.get("max_occurrences") or "").strip()
         max_occurrences = None
@@ -365,6 +369,19 @@ def task_edit(task_id: int):
 
         raw_work = raw_title
 
+        # 1) Extraer recurrencia del título (antes que la fecha: «cada lunes» no es la fecha «lunes»).
+        #    Si el campo recurrence_rule trae valor, prevalece y el texto se quita igualmente.
+        recurrence, raw_work = extract_recurrence_from_quick(raw_work, recurrence)
+
+        # 1b) Fecha de inicio «>fecha» del título (solo si el campo start_date está vacío)
+        detected_start_date = None
+        if not (start_field or "").strip():
+            try:
+                detected_start_date, raw_work = extract_start_date_from_quick(raw_work)
+            except ValueError as e:
+                flash(str(e), "error")
+                return redirect(url_for("task_edit", task_id=task_id, next=next_url))
+
         # 2) Extraer fecha del título (solo si el campo due_date está vacío)
         detected_due_date = None
         detected_due_time = None
@@ -380,14 +397,6 @@ def task_edit(task_id: int):
             except ValueError as e:
                 flash(str(e), "error")
                 return redirect(url_for("task_edit", task_id=task_id, next=next_url))
-
-        # 3) Extraer recurrencia del título (solo si el campo recurrence_rule está vacío)
-        if not recurrence:
-            for pattern, rule in RECURRENCE_PATTERNS.items():
-                if re.search(pattern, raw_work, flags=re.IGNORECASE):
-                    recurrence = rule
-                    raw_work = re.sub(pattern, '', raw_work, flags=re.IGNORECASE)
-                    break
 
         # 4) Extraer @etiquetas, #proyecto y f:carpeta con el mismo parser que alta rápida.
         clean_title, parsed_tags, quick_project_name, quick_folder_name = parse_task_quick_entry(raw_work)
@@ -408,6 +417,8 @@ def task_edit(task_id: int):
                 return redirect(url_for("task_edit", task_id=task_id, next=next_url))
         elif detected_due_date:
             due_date = detected_due_date
+        else:
+            due_date = first_occurrence_date(recurrence, _today_madrid())
 
         if due_time_raw:
             try:
@@ -417,6 +428,18 @@ def task_edit(task_id: int):
                 return redirect(url_for("task_edit", task_id=task_id, next=next_url))
         elif detected_due_time:
             due_time = detected_due_time
+
+        # ── Resolver start_date final ──
+        if (start_field or "").strip():
+            try:
+                start_date = datetime.strptime(start_field.strip(), "%Y-%m-%d").date()
+            except ValueError:
+                flash("Fecha de inicio inválida.", "error")
+                return redirect(url_for("task_edit", task_id=task_id, next=next_url))
+        elif detected_start_date or start_field is not None:
+            start_date = detected_start_date
+        else:
+            start_date = task.get("start_date")
 
         # ── Resolver proyecto / carpeta ──
         submitted_project_id = None
@@ -476,9 +499,9 @@ def task_edit(task_id: int):
         try:
             exec_sql(
                 "UPDATE tasks "
-                "SET title=%s, notes=%s, location=%s, due_date=%s, due_time=%s, project_id=%s, folder_id=%s, recurrence_rule=%s, max_occurrences=%s, priority=%s "
+                "SET title=%s, notes=%s, location=%s, due_date=%s, due_time=%s, start_date=%s, project_id=%s, folder_id=%s, recurrence_rule=%s, max_occurrences=%s, priority=%s "
                 "WHERE id=%s",
-                (clean_title, notes, location, due_date, due_time, project_id, folder_id, recurrence, max_occurrences, priority, task_id),
+                (clean_title, notes, location, due_date, due_time, start_date, project_id, folder_id, recurrence, max_occurrences, priority, task_id),
             )
 
             # Tags: borrar y reinsertar

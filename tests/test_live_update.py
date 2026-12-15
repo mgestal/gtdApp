@@ -141,3 +141,23 @@ class ViewScopeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CompletedSectionMarkerTests(unittest.TestCase):
+    """Toda card aparte de completadas lleva data-completed-section: al marcar/desmarcar
+    la tarea cambia de card y live_update.js recarga la página."""
+
+    TITLES = ("Realizadas", "Tareas completadas")
+
+    def test_completed_cards_are_marked(self):
+        import re
+        from pathlib import Path
+        templates = Path(application.app.template_folder)
+        for path in sorted(templates.glob("*.html")):
+            source = path.read_text(encoding="utf-8")
+            for title in self.TITLES:
+                for m in re.finditer(rf'<div class="card-title">{title}</div>', source):
+                    card_start = source.rfind('<div class="card"', 0, m.start())
+                    opening = source[card_start:source.index(">", card_start)]
+                    with self.subTest(template=path.name, title=title):
+                        self.assertIn("data-completed-section", opening)

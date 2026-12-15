@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 
+from gtd.utils import _add_months, nth_weekday_of_month
 from gtd.db import exec_sql, q1
 from gtd.kanban_board import _project_board_status_for_task
 
@@ -45,6 +46,20 @@ def parse_rrule(rrule: str) -> Optional[RRule]:
 
 WEEKDAY_MAP = {"MO": 0, "TU": 1, "WE": 2, "TH": 3, "FR": 4, "SA": 5, "SU": 6}
 
+
+def _parse_nth_weekdays(byday: List[str]) -> List[Tuple[int, int]]:
+    """``["1MO", "-1FR"]`` → ``[(1, 0), (-1, 4)]``; ignora los días sin ordinal."""
+    result = []
+    for item in byday:
+        code = item[-2:]
+        prefix = item[:-2]
+        if code in WEEKDAY_MAP and prefix not in ("", "+"):
+            try:
+                result.append((int(prefix), WEEKDAY_MAP[code]))
+            except ValueError:
+                continue
+    return result
+
 def next_due_date(current_due: date, rule: RRule) -> date:
     if rule.freq == "DAILY":
         return current_due + timedelta(days=rule.interval)
@@ -62,11 +77,29 @@ def next_due_date(current_due: date, rule: RRule) -> date:
         if rule.byday:
             targets = sorted(WEEKDAY_MAP[d] for d in rule.byday if d in WEEKDAY_MAP)
             if targets:
-                for delta in range(1, 15):
-                    cand = current_due + timedelta(days=delta)
-                    if cand.weekday() in targets:
-                        return cand
+                later = [t for t in targets if t > current_due.weekday()]
+                week_start = current_due - timedelta(days=current_due.weekday())
+                if later:
+                    return week_start + timedelta(days=later[0])
+                return week_start + timedelta(weeks=rule.interval, days=targets[0])
         return current_due + timedelta(weeks=rule.interval)
+
+    if rule.freq == "MONTHLY" and rule.byday:
+        nth = _parse_nth_weekdays(rule.byday)
+        if nth:
+            def occurrence(month_start: date) -> Optional[date]:
+                found = [nth_weekday_of_month(month_start.year, month_start.month, wd, n) for n, wd in nth]
+                found = [d for d in found if d and d > current_due]
+                return min(found) if found else None
+
+            month_start = date(current_due.year, current_due.month, 1)
+            same_month = occurrence(month_start)
+            if same_month:
+                return same_month
+            for step in range(1, 13):
+                cand = occurrence(_add_months(month_start, rule.interval * step))
+                if cand:
+                    return cand
 
     if rule.freq == "MONTHLY":
         y, m = current_due.year, current_due.month

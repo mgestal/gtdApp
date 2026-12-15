@@ -101,6 +101,15 @@ function load({ selectors = {}, scope = null, fetchResponse = null } = {}) {
   assert.equal(env.calls.events[0].type, "gtd:task-toggled");
   assert.deepEqual({ ...env.calls.events[0].detail }, { taskId: 5, completed: true });
 
+  // Vista con sección aparte de completadas (proyecto, carpeta): la tarea cambia de tabla → recarga
+  const completedSection = el();
+  env = load({
+    selectors: { '[data-task-id="5"]': [row], "form[action]": [form], "[data-completed-section]": [completedSection] },
+    fetchResponse: { ok: true, task_id: 5, completed: false, reload: false, counts: {} },
+  });
+  await env.live.submitToggle(form);
+  assert.equal(env.calls.reload, 1);
+
   // Periódica o promoción de NextAction: recarga guardando el scroll
   env = load({ selectors: { "form[action]": [form] }, fetchResponse: { ok: true, reload: true } });
   await env.live.submitToggle(form);

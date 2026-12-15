@@ -155,7 +155,8 @@
       alert(err.message || "No se pudo actualizar la tarea");
       return;
     }
-    if (data.reload) {
+    // Vistas con tabla aparte de completadas (data-completed-section): la tarea cambia de tabla.
+    if (data.reload || document.querySelectorAll("[data-completed-section]").length) {
       reload();
       return;
     }

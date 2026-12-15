@@ -4,6 +4,7 @@ Módulos por capas (cada uno solo importa de los anteriores):
 
 - ``gtd.config``: Configuración (instance/config.json) y lectura de valores.
 - ``gtd.utils``: Utilidades sin estado: conversión de valores, fechas, paginación, URLs seguras.
+- ``gtd.ics``: Feed iCalendar (RFC 5545) de solo lectura: tareas → VEVENT (sin BD).
 - ``gtd.core``: Objeto Flask ``app`` y filtros Jinja.
 - ``gtd.db``: Conexión MySQL por petición y helpers q/q1/exec_sql/commit/rollback.
 - ``gtd.schema``: Migraciones de esquema versionadas (``migrations/``, ``migrate.py``).

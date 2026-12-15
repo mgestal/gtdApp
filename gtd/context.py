@@ -38,6 +38,26 @@ def inject_common():
         return Markup(' <a href="{}" class="reminder-badge" title="Ver recordatorios" '
                       'aria-label="Ver recordatorios">🔔</a>').format(href)
 
+    # Tareas abiertas cuya fecha de inicio aún no ha llegado (pocas): se muestran atenuadas.
+    # Se consultan solo si la página pinta tareas (primera llamada a start_badge).
+    not_started_cache: Dict[str, Dict[int, Any]] = {}
+
+    def not_started():
+        if "rows" not in not_started_cache:
+            not_started_cache["rows"] = {row["id"]: row["start_date"] for row in q(
+                "SELECT id, start_date FROM tasks "
+                "WHERE start_date > %s AND completed_at IS NULL AND deleted_at IS NULL",
+                (_today_madrid(),),
+            )}
+        return not_started_cache["rows"]
+
+    def start_badge(task_id):
+        start = not_started().get(task_id)
+        if not start:
+            return Markup("")
+        return Markup(' <span class="task-start-badge" title="Fecha de inicio">empieza el {}</span>').format(
+            start.strftime("%d-%m"))
+
     return {
         "APP_TITLE": cfg.get("app", {}).get("title", "GTD App"),
         "folder_tree": load_folder_tree(include_archived=False),
@@ -50,6 +70,7 @@ def inject_common():
         "location_to_href": location_to_href,
         "periodic_occurrences_badge": periodic_occurrences_badge,
         "reminder_badge": reminder_badge,
+        "start_badge": start_badge,
         "notification_csrf": session["notification_csrf"],
         # Nombres canónicos de los roles GTD (ver gtd_roles.py), p.ej. {{ R_TAG.next_action }}
         "R_TAG": {role: names[0] for role, names in gtd_roles()["tags"].items()},

@@ -227,6 +227,16 @@ def _add_months(d: date, months: int) -> date:
     return date(y, m, min(d.day, calendar.monthrange(y, m)[1]))
 
 
+def nth_weekday_of_month(year: int, month: int, weekday: int, n: int) -> Optional[date]:
+    """El n-ésimo ``weekday`` (0=lunes) del mes; ``n=-1`` es el último. None si no existe (5.º)."""
+    if n < 0:
+        last = date(year, month, calendar.monthrange(year, month)[1])
+        return last - timedelta(days=(last.weekday() - weekday) % 7)
+    first = date(year, month, 1)
+    d = first + timedelta(days=(weekday - first.weekday()) % 7 + 7 * (n - 1))
+    return d if d.month == month else None
+
+
 def _parse_date_iso(s: str) -> Optional[date]:
     s = (s or "").strip()
     if not s:

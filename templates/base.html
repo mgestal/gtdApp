@@ -73,7 +73,7 @@
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/emoji-icon-192.png') }}?v=3">
   <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='icons/emoji-icon-192.png') }}?v=3">
   <link rel="shortcut icon" type="image/png" href="{{ url_for('static', filename='icons/emoji-icon-192.png') }}?v=3">
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=19) }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=20) }}">
 
   <style>
 
@@ -307,7 +307,7 @@
         </a>
 
         <a class="nav-item nav-item-count" href="{{ url_for('next_actions') }}">
-          <span>[N] NextActions</span>
+          <span>[N] En cualquier momento</span>
           <span class="nav-count" data-sidebar-count="next">
             {% if sidebar_counts.next == -1 %}
               !
@@ -318,7 +318,7 @@
         </a>
           
         <a class="nav-item nav-item-count" href="{{ url_for('proximo') }}">
-          <span>[A] Próximo </span>
+          <span>[A] Por fecha fin</span>
           <span class="nav-count" data-sidebar-count="agenda">{{ sidebar_counts.agenda }}</span>
         </a>
 
@@ -1183,7 +1183,7 @@
   // Ubicaciones que muestra esta vista (Inbox, carpeta, proyecto); null = no filtra por ubicación.
   window.GTD_VIEW_SCOPE = {{ (view_scope if view_scope is defined else none) | tojson }};
 </script>
-<script src="{{ url_for('static', filename='live_update.js') }}?v=2"></script>
+<script src="{{ url_for('static', filename='live_update.js') }}?v=3"></script>
 <script src="{{ url_for('static', filename='periodic_toggle_confirm.js') }}?v=5"></script>
 <script src="{{ url_for('static', filename='postpone.js') }}?v=3"></script>
 <script src="{{ url_for('static', filename='subtasks_toggle.js') }}?v=1"></script>

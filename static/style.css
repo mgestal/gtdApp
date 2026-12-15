@@ -2159,6 +2159,20 @@ hr{
   text-decoration: none;
 }
 
+/* Fecha de inicio futura: «empieza el dd-mm» y la fila (la más interna) atenuada */
+.task-start-badge {
+  font-size: 0.75rem;
+  white-space: nowrap;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px dashed var(--border);
+  color: var(--muted, #8a8a8a);
+  font-style: normal;
+}
+:is(tr, li, .kanban-card):has(.task-start-badge):not(:has(:is(tr, li, .kanban-card) .task-start-badge)) {
+  opacity: 0.55;
+}
+
 /* Fecha/hora de realización de la subtarea en las listas desplegadas */
 .subtask-done-at{
   font-size: 11px;

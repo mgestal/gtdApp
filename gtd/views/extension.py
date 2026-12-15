@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 import functools
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Optional, Tuple
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
-from flask import jsonify, make_response, request
+from flask import jsonify, make_response, request, url_for
 
 from gtd.utils import _today_madrid, coerce_priority, format_hhmm, normalize_name
 from gtd.core import app
@@ -15,9 +15,10 @@ from gtd.db import commit, exec_sql, q, q1, rollback
 from gtd.lookups import find_project_by_name_active, get_or_create_tag
 from gtd.roles import role_tag
 from gtd.kanban_board import _project_board_status_for_task
-from gtd.recurrence import complete_recurring_task_run
+from gtd.recurrence import complete_recurring_task_run, recurring_effective_due_sql
 from gtd.calendar_sync import _mark_task_calendar_dirty
 from gtd.tasks_ops import complete_nonrecurring_task
+from gtd.ics import build_ics
 
 
 # --- Decorador para requerir token API en endpoints de extensión ---
@@ -279,3 +280,27 @@ def api_extension_add_page_task():
     except Exception as e:
         rollback()
         return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.route("/api/extension/calendar.ics")
+@require_api_token
+def api_extension_calendar_ics():
+    """Feed ICS de solo lectura: tareas pendientes con fecha efectiva (periódicas: solo la próxima).
+
+    Para suscribirse desde un calendario: ``/api/extension/calendar.ics?token=<token API>``.
+    """
+    recurring_due_join, effective_due_expr = recurring_effective_due_sql("t")
+    rows = q(
+        f"SELECT t.id, t.title, t.notes, {effective_due_expr} AS due_date, t.due_time "
+        f"FROM tasks t {recurring_due_join}"
+        "WHERE t.completed_at IS NULL AND t.deleted_at IS NULL AND t.archived=0 "
+        f"AND ({effective_due_expr}) IS NOT NULL "
+        "ORDER BY due_date, t.due_time, t.id"
+    )
+    body = build_ics(rows, datetime.now(timezone.utc),
+                     task_url=lambda t: url_for("task_edit", task_id=t["id"], _external=True))
+    resp = make_response(body)
+    resp.mimetype = "text/calendar"
+    resp.headers["Content-Disposition"] = 'inline; filename="gtd.ics"'
+    resp.headers["Cache-Control"] = "no-store"
+    return resp

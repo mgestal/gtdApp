@@ -407,7 +407,7 @@
               <div class="project-kanban-cards">
                 {% for task in project_tasks_by_status[column.key] %}
                   <div class="project-kanban-task {% if task.completed_at %}row-done{% endif %}" data-task-id="{{ task.id }}" draggable="true">
-                    <a class="project-kanban-task-title" href="{{ url_for('task_edit', task_id=task.id, next=url_for('project_detail', project_id=project.id)) }}">{{ task.title }}</a>{{ reminder_badge(task.id) }}
+                    <a class="project-kanban-task-title" href="{{ url_for('task_edit', task_id=task.id, next=url_for('project_detail', project_id=project.id)) }}">{{ task.title }}</a>{{ reminder_badge(task.id) }}{{ start_badge(task.id) }}
                     <div data-task-tags="{{ task.id }}" data-tag-style="pill" class="project-kanban-card-meta">
                       {% if task.priority in [1, 2, 3] %}<span class="project-kanban-pill">{{ {1: 'Alta', 2: 'Media', 3: 'Baja'}[task.priority] }}</span>{% endif %}
                       {% for tag in tags_map.get(task.id, []) %}<span class="project-kanban-pill">@{{ tag.name }}</span>{% endfor %}
@@ -482,7 +482,7 @@
             <td>
               <div style="font-weight:600; margin-bottom:4px;">
                 <div class="task-title-row" style="font-weight:600;">
-                  <span class="task-title-text">{{ t.title | linkify_title }}{{ reminder_badge(t.id) }}</span>
+                  <span class="task-title-text">{{ t.title | linkify_title }}{{ reminder_badge(t.id) }}{{ start_badge(t.id) }}</span>
                   {% if t.notes %}
                     <a href="{{ url_for('task_edit', task_id=t.id, next=url_for('project_detail', project_id=project.id)) }}"
                        title="{{ t.notes }}"
@@ -612,7 +612,7 @@
 {% endif %}
 
 
-  <div class="card" style="margin-top:14px;">
+  <div class="card" data-completed-section style="margin-top:14px;">
     <div class="card-header"><div class="card-title">Tareas completadas</div></div>
     {% if done_tasks and done_tasks|length > 0 %}
       <div class="table-wrap-responsive folder-completed-wrap">
@@ -635,7 +635,7 @@
             </td>
             <td>
               <div class="task-title-row" style="font-weight:600; margin-bottom:4px;">
-                <span class="task-title-text">{{ t.title | linkify_title }}{{ reminder_badge(t.id) }}</span>
+                <span class="task-title-text">{{ t.title | linkify_title }}{{ reminder_badge(t.id) }}{{ start_badge(t.id) }}</span>
                   {% if t.notes %}
                     <a href="{{ url_for('task_edit', task_id=t.id, next=url_for('project_detail', project_id=project.id)) }}"
                        title="{{ t.notes }}"

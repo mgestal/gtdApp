@@ -147,8 +147,8 @@
   </style>
 
   <div class="page-title">
-    <h1>Próximo 📅</h1>
-  <p class="subtitle">Tareas ordenadas por fecha de finalización.</p>
+    <h1>Próximas tareas 📅</h1>
+  <p class="subtitle">Ordenadas por fecha de finalización.</p>
   </div>
 
 <div class="pager proximo-pager" style="display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:10px;">
@@ -209,7 +209,7 @@
 
             <td>
 				<div style="font-weight:600; display:flex; align-items:center; gap:6px;">
-				  {{ t.title | linkify_title }}{{ reminder_badge(t.id) }}
+				  {{ t.title | linkify_title }}{{ reminder_badge(t.id) }}{{ start_badge(t.id) }}
 
 				  {% if t.notes %}
           <a href="{{ url_for('task_edit', task_id=t.id, next=url_for('proximo', page=page)) }}"

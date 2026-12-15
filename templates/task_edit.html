@@ -48,6 +48,10 @@
            <input class="input" type="time" name="due_time"
              value="{{ task.due_time|hhmm }}">
 
+           <label class="label" style="margin-top:8px;" title="Hasta ese día la tarea se muestra atenuada">Fecha de inicio (opcional)</label>
+           <input class="input" type="date" name="start_date"
+             value="{% if task.start_date %}{{ task.start_date }}{% endif %}">
+
            <label class="label" style="margin-top:8px;">Prioridad</label>
            <select class="input" name="priority">
              <option value="" {% if task.priority is none %}selected{% endif %}>(sin prioridad)</option>

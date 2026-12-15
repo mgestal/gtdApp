@@ -319,7 +319,7 @@ Lista completa y actualizada: `grep -rn "@app.route" gtd/views/ subtasks.py`. Re
 | `admin.py` | `/admin` · `/admin/panel_order` · `/admin/api_tokens` · `/admin/google_oauth/callback` · `/executeSQL` |
 | `trash_archive.py` | `/trash` (solo admin) · `/archive` |
 | `calendar_admin.py` | `/calendar/sync` (GET manual / POST webhook) · `/calendar/conflicts` |
-| `google_import.py` | `POST /gmail/import_to_inbox` · `POST /calendar/import_to_inbox` · `POST /calendar/sync_now` · `/debug/env` |
+| `google_import.py` | `POST /gmail/import_to_inbox` · `POST /calendar/import_to_inbox` · `POST /calendar/sync_now` |
 | `extension.py` | `/api/extension/tasks` · `POST /api/extension/tasks/<id>/toggle` · `POST /api/extension/tasks/add_page` · `GET /api/extension/calendar.ics` |
 | `manual.py` | `/import` · `/manual` · `/gtdApp/manual[/filtros\|/kanban\|/gmail\|/google-calendar\|/telegram\|/despliegue]` |
 
@@ -559,7 +559,6 @@ grep -rn "cfg_int\|load_config\|save_config" gtd/ | head
 - **JS en plantillas**: drag&drop, atajos y JS común viven en un `<script>` al final de `base.html` (sin tests); candidato a pasar a `static/`.
 - **`static/review_filters.html`**: plantilla HTML dentro de `static/`.
 - **Textos de ayuda** (placeholders, manual) siguen mostrando `@NextAction` como ejemplo en vez del canónico configurado.
-- **`/debug/env`** (`gtd/views/google_import.py`) muestra todas las variables de entorno (incluidas `GTD_ADMIN_PASSWORD` y `GTD_SECRET_KEY`) a cualquier usuario con sesión, sin `admin_required`; además tiene el cuerpo duplicado.
 - **Sin tests**: ver §11 «Sin cobertura».
 
 ---

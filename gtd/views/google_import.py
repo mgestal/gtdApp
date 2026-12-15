@@ -394,15 +394,6 @@ def calendar_import_to_inbox():
 
 
 
-# Ruta temporal para depuración de variables de entorno
-@app.route("/debug/env")
-def debug_env():
-    import os
-    return "<pre>" + "\n".join(f"{k}={v}" for k, v in os.environ.items()) + "</pre>"
-    import os
-    return "<pre>" + "\n".join(f"{k}={v}" for k, v in os.environ.items()) + "</pre>"
-
-
 @app.route("/calendar/sync_now", methods=["POST"])
 def calendar_sync_now():
 

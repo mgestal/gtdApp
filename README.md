@@ -5,9 +5,25 @@
 ![MariaDB](https://img.shields.io/badge/database-mariadb-orange)
 ![License](https://img.shields.io/badge/license-personal-lightgrey)
 
+> GTDApp ayuda a una persona a capturar, organizar y revisar todas sus tareas con el método GTD en un servidor propio.
+
 Aplicación personal de **Getting Things Done (GTD)** desarrollada en **Python + Flask**, pensada para ejecutarse en un servidor propio (Raspberry Pi, NAS o VPS).
 
 > Sistema GTD completo, ligero y auto-alojado.
+
+La aplicación está en uso diario. Ver los cambios en el [changelog](CHANGELOG.md).
+
+## Documentos del proyecto
+
+La documentación sigue el método [AIDD](https://github.com/AIDDlabs/AIDDbook). También se puede leer en la app: **Admin → 📚 Documentación del proyecto** (`/admin/docs`).
+
+- Lee el [Brief](docs/product/product.brief.md) para conocer el alcance del producto.
+- Consulta el [Blueprint](docs/programming/programming.blueprint.md) para conocer el diseño del sistema.
+- Sigue el [Playbook](docs/process/process.playbook.md) para hacer un cambio.
+- Consulta [AGENTS.md](AGENTS.md) para las instrucciones de los agentes.
+
+> [!TIP]
+> Consulta los objetivos previstos en el [roadmap](ROADMAP.md) y los problemas abiertos en el [registro de problemas](ISSUELOG.md).
 
 ---
 
@@ -619,6 +635,9 @@ gtdApp/
 ├── subtasks.py               # Gestión de subtareas
 ├── telegram_gtdAppbot.py     # Bot de Telegram
 ├── wsgi.py                   # Entry point para Apache/mod_wsgi
+├── AGENTS.md, CHANGELOG.md, ROADMAP.md, ISSUELOG.md  # Documentos AIDD de la raíz
+├── docs/                     # Documentación AIDD (producto, programación, proceso)
+│   └── programming/contexto/ # Contexto técnico detallado para LLM
 │
 ├── templates/
 │   ├── base.html

@@ -1,0 +1,23 @@
+Notas de sesión
+===============
+
+Lee las reglas en el Playbook, sección «Registros de sesión»: process.playbook.md
+
+NEXT
+----
+- El propietario revisa y prioriza ROADMAP.md (está deducido de la deuda técnica conocida).
+- Decidir si se hace commit de la documentación AIDD y del visor /admin/docs.
+- Desplegar: .venv/bin/pip install -r requirements.txt (nueva dependencia Markdown) y touch wsgi.py.
+
+BLOCK
+-----
+- Ninguno.
+
+LAST
+----
+- 2026-12-20: documentación AIDD creada; contexto/ movido a docs/programming/contexto/; visor en Admin → Documentación del proyecto.
+
+QUESTION
+--------
+- ¿Se publicarán versiones numeradas (etiquetas de git) para el changelog?
+- ¿Cargar Mermaid desde la CDN de jsDelivr o copiarlo a static/ para que funcione sin Internet?

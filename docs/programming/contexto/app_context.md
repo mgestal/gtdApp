@@ -1,6 +1,6 @@
 # GTD App - Documentación de Contexto para LLM
 
-Visión general de GTD App para que un LLM entienda su estructura, reglas de negocio y dónde está el código sin analizarlo entero. Las secciones largas tienen documento propio en `contexto/`:
+Visión general de GTD App para que un LLM entienda su estructura, reglas de negocio y dónde está el código sin analizarlo entero. Las secciones largas tienen documento propio en esta carpeta (`docs/programming/contexto/`):
 
 | Documento | Contenido |
 |-----------|-----------|
@@ -289,7 +289,7 @@ Recordatorios por tarea, Web Push con caducidad por dispositivo, avisos automát
 - **Paneles reordenables** (`ADMIN_PANEL_KEYS`, orden en `admin.panel_order`).
 - **Inicializar sistema GTD**: crea etiquetas/carpetas base de los roles (`ensure_review_defaults()`).
 - **Etiquetas GTD** / **Carpetas GTD** (`save_gtd_roles` con `kind`=`tags`|`folders`).
-- **Tokens API**, **Kanban** (columnas + subcards), **Paginación** por vista, **NextAction** (auto-promoción), **Revisión** (días de estancamiento), **Notificaciones**, **Backup/Restore** (SQL + JSON), **Ejecutar SQL** (`/executeSQL`).
+- **Tokens API**, **Kanban** (columnas + subcards), **Paginación** por vista, **NextAction** (auto-promoción), **Revisión** (días de estancamiento), **Notificaciones**, **Backup/Restore** (SQL + JSON), **Ejecutar SQL** (`/executeSQL`), **Documentación del proyecto** (panel `docs` → `/admin/docs`, `gtd/views/project_docs.py`: convierte el Markdown de los documentos AIDD con `markdown` y dibuja Mermaid desde jsDelivr).
 
 ### 4.8 Procesar Inbox
 Una tarea cada vez con destino (carpeta/proyecto, creable al vuelo), fecha y acciones con atajos: `h` hecho · `n` NextAction · `d` delegar · `p` programar · `m` mover · `a` Sometime · `j` proyecto · `b` papelera · `s` saltar. Detalle en [procesar_inbox.md](procesar_inbox.md).
@@ -321,6 +321,7 @@ Lista completa y actualizada: `grep -rn "@app.route" gtd/views/ subtasks.py`. Re
 | `calendar_admin.py` | `/calendar/sync` (GET manual / POST webhook) · `/calendar/conflicts` |
 | `google_import.py` | `POST /gmail/import_to_inbox` · `POST /calendar/import_to_inbox` · `POST /calendar/sync_now` |
 | `extension.py` | `/api/extension/tasks` · `POST /api/extension/tasks/<id>/toggle` · `POST /api/extension/tasks/add_page` · `GET /api/extension/calendar.ics` |
+| `project_docs.py` | `/admin/docs` · `/admin/docs/<ruta>` (solo admin; lista blanca `ROOT_DOCS` + `docs/`) |
 | `manual.py` | `/import` · `/manual` · `/gtdApp/manual[/filtros\|/kanban\|/gmail\|/google-calendar\|/telegram\|/despliegue]` |
 
 ---
@@ -459,6 +460,7 @@ En `gtd_roles` solo se guardan los roles que difieren del valor por defecto (cad
 | Nueva integración | nuevo `*_import.py` + rutas en `gtd/views/` |
 | Estilos / JS | `static/style.css`, `static/*.js` (subir `v=`); drag&drop y atajos en `templates/base.html` |
 | Documentación usuario | `templates/manual/*.html` + `README.md` |
+| Documentación AIDD | `AGENTS.md`, `CHANGELOG.md`, `ROADMAP.md`, `ISSUELOG.md`, `docs/` (ver `docs/process/process.playbook.md`); `tests/test_project_docs.py` comprueba los enlaces |
 
 ---
 

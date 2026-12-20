@@ -21,6 +21,7 @@ from gtd.views import (  # noqa: F401
     trash_archive,
     calendar_admin,
     admin,
+    project_docs,
     extension,
     google_import,
 )

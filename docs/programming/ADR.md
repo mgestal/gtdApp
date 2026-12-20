@@ -1,0 +1,65 @@
+# Decisiones de arquitectura de GTDApp
+
+> Cada registro explica una decisión técnica de GTDApp.
+
+Consulta el [Blueprint](programming.blueprint.md) para el contexto técnico.
+
+## ADR 0001 · Flask y MySQL en un servidor propio
+
+**Contexto** Una sola persona usa la app. Los datos deben estar bajo su control. El servidor es pequeño (Raspberry Pi).
+
+**Decisión** Flask + Jinja2 + JavaScript sin frameworks, con MySQL/MariaDB, servido por Apache + mod_wsgi o Docker.
+
+**Razón** Pocas dependencias, sin paso de compilación y fácil de copiar con `mysqldump`.
+
+**Consecuencia** Despliegue sencillo. No hay componentes reactivos, así que `live_update.js` hace la actualización parcial del DOM.
+
+## ADR 0002 · Paquete `gtd/` por capas, sin Blueprints
+
+**Contexto** `app.py` creció hasta ser difícil de mantener.
+
+**Decisión** Dividir el código en `gtd/`, un módulo por área. Cada módulo solo importa de los anteriores. Los endpoints conservan sus nombres sin prefijo.
+
+**Razón** Evitar importaciones circulares y no romper ningún `url_for`.
+
+**Consecuencia** Los tests deben parchear los nombres en todos los módulos (`tests.support.patch_all`).
+
+## ADR 0003 · Migraciones versionadas e idempotentes
+
+**Contexto** `ensure_schema_updates()` cambiaba el esquema sin registro. El DDL de MySQL hace commit implícito.
+
+**Decisión** Migraciones `migrations/NNNN_*.py` registradas en `schema_migrations`, con `IF NOT EXISTS`. Se aplican en la primera petición (con `GET_LOCK`) o con `migrate.py up`.
+
+**Razón** Una migración que falla a mitad se puede repetir sin error.
+
+**Consecuencia** `sql/esquema.sql` puede ir por detrás (ver [I0002](../../ISSUELOG.md#i0002-esquemasql-por-detrás-de-las-migraciones)).
+
+## ADR 0004 · Roles GTD configurables
+
+**Contexto** Los nombres de etiquetas y carpetas especiales (NextAction, Sometime…) estaban fijos en el código.
+
+**Decisión** Cada rol tiene un nombre canónico y alias en `instance/config.json`. El código usa los helpers de `gtd/roles.py`.
+
+**Razón** El usuario puede renombrar sus etiquetas sin tocar el código.
+
+**Consecuencia** Está prohibido escribir nombres de rol en el código. El bot de Telegram aún no cumple esta regla ([I0001](../../ISSUELOG.md#i0001-bot-de-telegram-con-parser-y-rol-propios)).
+
+## ADR 0005 · Login propio con contraseña y TOTP
+
+**Contexto** La app está expuesta a Internet y la usa una sola persona.
+
+**Decisión** Login propio (`auth.py`) con contraseña + TOTP y bloqueo por intentos. Una contraseña de admin aparte protege `/admin`.
+
+**Razón** Sin proveedor externo de identidad y con segundo factor.
+
+**Consecuencia** La extensión y el feed ICS usan API Tokens con el prefijo `/api/extension/`.
+
+## ADR 0006 · Documentación AIDD visible en Admin
+
+**Contexto** La documentación técnica estaba en `contexto/` y solo se leía en el repositorio.
+
+**Decisión** Documentos AIDD en la raíz y en `docs/`. El contexto pasa a `docs/programming/contexto/`. Un visor en `/admin/docs` los convierte con Markdown y dibuja Mermaid con la CDN de jsDelivr.
+
+**Razón** El propietario consulta la documentación desde la app. Una lista blanca de rutas evita servir código o configuración.
+
+**Consecuencia** Nueva dependencia `Markdown`. Los diagramas necesitan acceso a la CDN. Un test comprueba que los enlaces relativos de los documentos llevan a algún sitio.

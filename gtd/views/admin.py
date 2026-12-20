@@ -873,6 +873,7 @@ ADMIN_PANEL_KEYS = (
     "gtd-role-folders",
     "kanban-subcards",
     "sql",
+    "docs",
     "pagination",
     "maintenance",
     "calendar",

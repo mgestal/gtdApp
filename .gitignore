@@ -45,5 +45,5 @@ backups/
 
 static/emojis.txt
 gtdApp.code-workspace
-contexto/gtdapp_context.md
+docs/programming/contexto/gtdapp_context.md
 CLAUDE.md

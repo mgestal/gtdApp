@@ -16,7 +16,7 @@
         <div>
           <div class="hint"><code>&amp;</code> = AND, <code>|</code> = OR, <code>!</code> = NOT, <code>( )</code> = agrupación.</div>
           <div class="hint">También se acepta <code>and</code> y <code>or</code> (se convierten automáticamente).</div>
-          <div class="hint">Ejemplo: <code>(@NextAction &amp; !done) | p:Administración</code></div>
+          <div class="hint">Ejemplo: <code>(@{{ R_TAG.next_action }} &amp; !done) | p:Administración</code></div>
         </div>
       </div>
     </div>
@@ -126,7 +126,7 @@
       </div>
     </div>
     <div class="list">
-      <div class="list-row"><div><div class="hint"><code>@NextAction &amp; !done &amp; due&lt;=+3</code> -> próximas acciones no completadas para los próximos 3 días.</div></div></div>
+      <div class="list-row"><div><div class="hint"><code>@{{ R_TAG.next_action }} &amp; !done &amp; due&lt;=+3</code> -> próximas acciones no completadas para los próximos 3 días.</div></div></div>
       <div class="list-row"><div><div class="hint"><code>inbox | p:null</code> -> tareas sin clasificar por proyecto/carpeta.</div></div></div>
       <div class="list-row"><div><div class="hint"><code>fa:Trabajo &amp; (@Urgente | @Agenda)</code> -> tareas del área Trabajo con etiqueta Urgente o Agenda.</div></div></div>
       <div class="list-row"><div><div class="hint"><code>prioridad:alta &amp; !done</code> -> tareas abiertas con prioridad alta.</div></div></div>

@@ -357,7 +357,7 @@
 <section id="weekly" class="review-tab-panel active" role="tabpanel" aria-label="Revisión semanal">
 <div class="card">
   <div class="card-header">
-    <div class="card-title">Checklist de revisión -    <a class="link" href="{{ url_for('static', filename='review_filters.html') }}" target="_blank" rel="noopener">
+    <div class="card-title">Checklist de revisión -    <a class="link" href="{{ url_for('review_filters') }}" target="_blank" rel="noopener">
       Ver detalle
     </a></div>
   </div>
@@ -1227,7 +1227,7 @@
         Enlaces: <code>[NombreWeb]({http: https: www.}ejemplo.com)</code>.
       </div>
       <div class="review-quick-form">
-        <input class="input" name="quick" placeholder="Ej: Idea nueva @NextAction #Proyecto" required>
+        <input class="input" name="quick" placeholder="Ej: Idea nueva @{{ R_TAG.next_action }} #Proyecto" required>
         <button class="btn btn-primary" type="submit">Añadir</button>
       </div>
     </form>

@@ -30,12 +30,6 @@
 
 Evaluar que el bot use `parse_quick_entry` y los roles GTD configurables (ver [I0001](ISSUELOG.md#i0001-bot-de-telegram-con-parser-y-rol-propios)).
 
-### 2. JavaScript común fuera de `base.html`
-
-![Status: discovery](https://img.shields.io/badge/status-discovery-lightgrey) ![Confidence: medium](https://img.shields.io/badge/confidence-medium-yellow)
-
-Evaluar mover el arrastrar y soltar, los atajos y el JS común a `static/`, con tests.
-
 ## Más adelante
 
 ### 1. ¿Versiones numeradas?

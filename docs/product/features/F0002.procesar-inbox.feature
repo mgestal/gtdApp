@@ -1,36 +1,37 @@
+# language: es
 # Alcance del producto: [Brief](../product.brief.md#alcance)
 # Vía Spec-less: sin Spec principal. Tests: tests/test_inbox_*.py, tests/test_task_convert_to_project.py
 @F0002
-Feature: Procesar Inbox
-  As a propietario de GTDApp
-  I want decidir el destino de cada tarea del Inbox, una cada vez
-  So that el Inbox queda vacío y cada tarea tiene un siguiente paso
+Característica: Procesar Inbox
+  Como propietario de GTDApp
+  Quiero decidir el destino de cada tarea del Inbox, una cada vez
+  Para que el Inbox quede vacío y cada tarea tenga un siguiente paso
 
   @F0002-01
-  Scenario: Se muestra la tarea más antigua
-    Given el Inbox tiene tareas sin completar
-    When abro "Procesar Inbox"
-    Then veo la tarea más antigua del Inbox
+  Escenario: Se muestra la tarea más antigua
+    Dado que el Inbox tiene tareas sin completar
+    Cuando abro "Procesar Inbox"
+    Entonces veo la tarea más antigua del Inbox
 
   @F0002-02
-  Scenario: Marcar como NextAction y mover a un destino
-    Given proceso una tarea del Inbox
-    And elijo como destino el proyecto "Reforma"
-    When pulso la tecla "n"
-    Then la tarea tiene la etiqueta del rol next_action
-    And la tarea está en el proyecto "Reforma"
+  Escenario: Marcar como NextAction y mover a un destino
+    Dado que proceso una tarea del Inbox
+    Y elijo como destino el proyecto "Reforma"
+    Cuando pulso la tecla "n"
+    Entonces la tarea tiene la etiqueta del rol next_action
+    Y la tarea está en el proyecto "Reforma"
 
   @F0002-03
-  Scenario: Convertir en proyecto con pasos
-    Given proceso la tarea "Organizar viaje"
-    When elijo "convertir en proyecto" con los pasos "Reservar vuelo" y "Reservar hotel"
-    Then existe el proyecto activo "Organizar viaje"
-    And "Reservar vuelo" tiene la etiqueta del rol next_action
-    And la tarea original está en la papelera
+  Escenario: Convertir en proyecto con pasos
+    Dado que proceso la tarea "Organizar viaje"
+    Cuando elijo "convertir en proyecto" con los pasos "Reservar vuelo" y "Reservar hotel"
+    Entonces existe el proyecto activo "Organizar viaje"
+    Y "Reservar vuelo" tiene la etiqueta del rol next_action
+    Y la tarea original está en la papelera
 
   @F0002-04
-  Scenario: Saltar una tarea
-    Given proceso una tarea del Inbox
-    When pulso la tecla "s"
-    Then veo la siguiente tarea
-    And la tarea saltada sigue en el Inbox
+  Escenario: Saltar una tarea
+    Dado que proceso una tarea del Inbox
+    Cuando pulso la tecla "s"
+    Entonces veo la siguiente tarea
+    Y la tarea saltada sigue en el Inbox

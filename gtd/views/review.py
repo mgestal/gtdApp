@@ -29,6 +29,12 @@ from gtd.weekly_review import (
 )
 
 
+@app.route("/review/filtros")
+def review_filters():
+    """Guía de la revisión semanal con los filtros recomendados (página independiente)."""
+    return render_template("review_filters.html")
+
+
 @app.route("/review")
 def review():
     recurring_due_join, effective_due_expr = recurring_effective_due_sql("t")

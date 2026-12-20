@@ -79,8 +79,8 @@
       </thead>
       <tbody>
         <tr>
-          <td><code>Llamar a Juan @NextAction *mañana h:09:30</code></td>
-          <td>Crea una tarea para mañana a las 09:30 con la etiqueta NextAction.</td>
+          <td><code>Llamar a Juan @{{ R_TAG.next_action }} *mañana h:09:30</code></td>
+          <td>Crea una tarea para mañana a las 09:30 con la etiqueta {{ R_TAG.next_action }}.</td>
         </tr>
         <tr>
           <td><code>Revisar informe hoy 14:00</code></td>
@@ -139,7 +139,7 @@
           <td>Fecha de inicio con <code>&gt;</code> (mismos formatos que <code>*</code>). Hasta ese día la tarea se ve atenuada con «empieza el dd-mm». También se puede poner en Editar tarea.</td>
         </tr>
         <tr>
-          <td><code>Llamar proveedor ^alta @NextAction *hoy</code></td>
+          <td><code>Llamar proveedor ^alta @{{ R_TAG.next_action }} *hoy</code></td>
           <td>Asigna prioridad Alta al crear la tarea (también existe <code>^media</code> y <code>^baja</code>).</td>
         </tr>
       </tbody>
@@ -158,7 +158,7 @@
         <div>
           <div style="font-weight:600; margin-bottom:4px;">Dictar una tarea desde Inbox</div>
           <div class="hint">En Inbox y en los formularios para añadir tareas desde un proyecto o carpeta, pulsa <strong>🎙️ Dictar</strong> y permite el acceso al micrófono. También puedes usar el icono de dictado junto a <strong>+ Añadir tarea</strong> en el menú lateral: abre el formulario y deja la tarea en Inbox. El dictado usa el reconocimiento de voz disponible en el navegador; requiere un navegador compatible y conexión al servicio de voz que este utilice.</div>
-          <div class="hint">Puedes decir, por ejemplo: «Preparar informe siguiente hoy», que se convierte en <code>Preparar informe @NextAction *hoy</code>. «Mañana» se convierte en <code>*mañana</code>.</div>
+          <div class="hint">Puedes decir, por ejemplo: «Preparar informe siguiente hoy», que se convierte en <code>Preparar informe @{{ R_TAG.next_action }} *hoy</code>. «Mañana» se convierte en <code>*mañana</code>.</div>
           <div class="hint">Para clasificar la tarea, di «etiqueta Finanzas», «proyecto Reforma» o «carpeta Trabajo». También puedes indicar «prioridad alta» y una hora como «a las nueve y media».</div>
           <div class="hint">Di <strong>«FIN»</strong> para detener el dictado. Revisa y corrige el texto reconocido antes de pulsar <strong>Añadir a inbox</strong>. También puedes detenerlo con el botón.</div>
           <div class="hint">Al decir <strong>«FIN»</strong>, se añade <code>@inbox.audio</code> al texto para que la tarea se guarde con esa etiqueta.</div>
@@ -266,7 +266,7 @@
         <div>
           <div style="font-weight:600;">Etiquetas</div>
           <div class="hint">Permiten clasificar tareas por contexto, estado o temática.</div>
-          <div class="hint">Ejemplo: @NextAction, @agenda, @EnEspera, @Finanzas.</div>
+          <div class="hint">Ejemplo: @{{ R_TAG.next_action }}, @{{ R_TAG.agenda }}, @{{ R_TAG.waiting }}, @Finanzas.</div>
           <div class="hint">En la cabecera del grupo puedes activar <strong>Realizadas</strong> y <strong>Archivo</strong> para incluir esas tareas en los recuentos y en los detalles de etiquetas. La selección se guarda automáticamente; por defecto ambas opciones están desactivadas.</div>
         </div>
       </div>
@@ -324,7 +324,7 @@
           <div class="hint">Marca la casilla del título de cada bloque al revisarlo: la revisión empieza con la primera marca y se guarda, así que puedes dejarla a medias y retomarla más tarde o desde otro dispositivo. Junto a las pestañas verás el progreso, la fecha de la última revisión terminada y el botón <b>Terminar revisión</b> para cerrarla.</div>
           <div class="hint">El bloque 6 avisa de los <b>proyectos sin NextAction</b>: proyectos activos con tareas pendientes pero ninguna marcada como acción siguiente (no incluye Rutinas, Agenda, Sometime, ADTV ni Seguimiento).</div>
           <div class="hint">También avisa de los <b>proyectos estancados</b>: proyectos activos con tareas pendientes en los que no se ha creado ni completado ninguna tarea en los últimos 14 días. El número de días se cambia en Admin → «Revisión semanal».</div>
-          <div class="hint"><a class="manual-cta-link" href="{{ url_for('static', filename='review_filters.html') }}" target="_blank">Ver plantilla de review con filtros recomendados</a></div>
+          <div class="hint"><a class="manual-cta-link" href="{{ url_for('review_filters') }}" target="_blank">Ver plantilla de review con filtros recomendados</a></div>
         </div>
       </div>
       <div class="list-row">

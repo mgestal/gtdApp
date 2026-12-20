@@ -10,10 +10,18 @@ El proyecto aún no publica versiones numeradas. Las entradas se agrupan por fec
 
 - Documentación del proyecto con el método AIDD (Brief, Blueprint, Playbook, roadmap y registro de problemas).
 - Visor de la documentación en **Admin → 📚 Documentación del proyecto** (`/admin/docs`).
+- Guía de filtros de la revisión semanal en `/review/filtros`.
 
 ### Cambiado
 
 - El contexto técnico pasa de `contexto/` a `docs/programming/contexto/`.
+- Los ejemplos de ayuda, los placeholders y el dictado por voz («siguiente») usan el nombre configurado de la etiqueta NextAction.
+- El JavaScript común (barra lateral, arrastrar y soltar, atajos, diálogos, PWA) pasa de `base.html` a archivos de `static/`, con tests.
+- `sql/esquema.sql` crea el esquema completo y marca todas las migraciones como aplicadas.
+
+### Eliminado
+
+- Columnas sin uso `tasks.board_col` y `tasks.board_order` (migración 0007).
 
 ## 2026-12-15
 

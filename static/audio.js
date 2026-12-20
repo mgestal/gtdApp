@@ -40,7 +40,8 @@
     replaceNamed("proyecto", "#");
     replaceNamed("carpeta", "f:");
 
-    value = value.replace(/\bsiguiente\b/gi, "@NextAction");
+    const nextActionTag = (window.GTD_CONFIG || {}).nextActionTag || "NextAction";
+    value = value.replace(/\bsiguiente\b/gi, function () { return "@" + nextActionTag; });
     value = value.replace(/\b(hoy|mañana)\b/gi, "*$1");
 
     value = value.replace(/\bhora\s+(?:h\s*)?(\d{1,2})\s*(?::|y)\s*(\d{2})\b/gi, function (_, h, m) {

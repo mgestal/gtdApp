@@ -105,9 +105,9 @@ Visión general de GTD App para que un LLM entienda su estructura, reglas de neg
 ├── subtasks.py                 # Rutas y helpers de subtareas
 ├── requirements.txt
 ├── tests/                      # unittest (+ JS con node); support.py → patch_all
-├── sql/esquema.sql             # Esquema base para instalaciones nuevas (puede ir por detrás de las migraciones)
+├── sql/esquema.sql             # Esquema completo para instalaciones nuevas (incluye y marca todas las migraciones)
 ├── templates/                  # Plantillas Jinja2 (~45)
-│   ├── base.html               # Layout + JS común, drag&drop y atajos
+│   ├── base.html               # Layout; pasa datos al JS en window.GTD_CONFIG
 │   ├── home.html               # Inbox
 │   ├── inbox_process.html      # Procesar Inbox
 │   ├── today.html, week.html, proximo.html, next.html, calendar.html
@@ -122,6 +122,11 @@ Visión general de GTD App para que un LLM entienda su estructura, reglas de neg
 │   └── partials/               # folder_node.html, postpone_btn.html
 ├── static/
 │   ├── style.css               # Estilos principales
+│   ├── base_dialogs.js         # Diálogos de nueva tarea y cierre de sesión
+│   ├── sidebar.js              # Barra lateral: árbol, pestañas, orden, tipos de etiqueta, abrir/cerrar
+│   ├── drag_drop.js            # Arrastrar y soltar (window.gtdDnd: payloadFromTransfer, targetAccepts)
+│   ├── shortcuts.js            # Atajos globales de teclado
+│   ├── pwa.js                  # Registro del service worker
 │   ├── live_update.js          # Actualización sin recargar (window.gtdLive)
 │   ├── periodic_toggle_confirm.js # Envío del toggle por fetch (+ confirmación en periódicas)
 │   ├── subtasks_toggle.js      # Abrir/cerrar subtareas (sessionStorage)
@@ -133,7 +138,6 @@ Visión general de GTD App para que un LLM entienda su estructura, reglas de neg
 │   ├── tag_location.js         # Ubicación (lat/lon/radio) de una etiqueta
 │   ├── sw.js                   # Service worker (PWA + push)
 │   ├── offline.html            # Página sin conexión de la PWA
-│   ├── review_filters.html     # (plantilla suelta en static/, ver §16)
 │   ├── emojis.txt
 │   └── icons/
 ├── instance/                   # Configuración runtime (no versionada)
@@ -160,7 +164,7 @@ Visión general de GTD App para que un LLM entienda su estructura, reglas de neg
 | Cierre | `completed_at`, `last_completed_at` | `last_completed_at`: última ejecución de una periódica (no sirve para contar) |
 | Recurrencia | `recurrence_rule`, `max_occurrences` | RRULE; al llegar a `max_occurrences` se rellena `completed_at` |
 | Orden y prioridad | `priority`, `sort_order` | Prioridad 1=Alta, 2=Media, 3=Baja, NULL=sin prioridad |
-| Kanban | `kanban_status` (global), `project_board_status`, `project_board_order` (tablero de proyecto) | `board_col`, `board_order`: heredadas, sin uso en `gtd/` |
+| Kanban | `kanban_status` (global), `project_board_status`, `project_board_order` (tablero de proyecto) | |
 | Archivo/papelera | `archived`, `archived_at`, `deleted_at`, `deleted_prev_archived` | Borrar = `deleted_at` + `archived=1`; restaurar recupera el `archived` previo |
 | Google Calendar | `google_calendar_id`, `google_event_id`, `google_event_etag`, `calendar_sync_state` (`none`/`synced`/`conflict`/`pending`), `calendar_sync_error`, `calendar_last_synced_hash`, `calendar_last_synced_at`, `calendar_local_changed_at`, `calendar_remote_updated_at`, `calendar_conflict_payload`, `calendar_conflict_at` | Estado de la sincronización bidireccional |
 
@@ -199,8 +203,9 @@ Relaciones: `tasks.project_id`, `tasks.folder_id`, `projects.folder_id` → SET 
 | `0004_avisos_por_etiqueta` | Tabla `role_alert_deliveries` |
 | `0005_borrar_notificaciones` | `dismissed_at_utc` en `notification_reads` y `role_alert_deliveries` |
 | `0006_fecha_inicio` | `tasks.start_date` + índice `idx_tasks_start_date` |
+| `0007_eliminar_columnas_tablero_heredadas` | Borra `tasks.board_col` y `tasks.board_order` (sin uso) |
 
-Se aplican las pendientes en la primera petición de cada proceso (con `GET_LOCK`) o con `migrate.py up`. Para instalaciones nuevas: `sql/esquema.sql` + migraciones.
+Se aplican las pendientes en la primera petición de cada proceso (con `GET_LOCK`) o con `migrate.py up`. Para instalaciones nuevas basta `sql/esquema.sql`: crea el esquema completo y marca todas las migraciones como aplicadas. **Al añadir una migración, regenera `sql/esquema.sql`** (instrucciones en su cabecera; lo comprueba `tests/test_schema_sql.py`).
 
 ---
 
@@ -313,7 +318,7 @@ Lista completa y actualizada: `grep -rn "@app.route" gtd/views/ subtasks.py`. Re
 | `filters.py` | `/filters` (GET/POST) · `/filters/<id>` · `/edit` · `/delete` · `/filters/run` |
 | `search.py` | `/search` · `/api/tags/search` · `/api/projects/search` · `/api/folders/search` |
 | `kanban.py` | `/kanban` · `/api/tasks/<id>/kanban_status` · `/api/kanban/panels[/<key>[/activate]]` · `/api/kanban/columns[/reorder\|/<key>]` |
-| `review.py` | `/review` · `POST /review/blocks/<clave>` · `POST /review/finish` |
+| `review.py` | `/review` · `/review/filtros` (guía con filtros recomendados, `templates/review_filters.html`) · `POST /review/blocks/<clave>` · `POST /review/finish` |
 | `dashboard.py` | `/dashboard` (`?days=7\|30\|90`) · `/dashboard/completed` (`?period=today\|week\|month\|days&days=N`) · `/dashboard/pending-active` · `/dashboard/overdue` |
 | `notifications.py` | `/api/notifications` (+ `/read`, `/clear`) · `/api/location-alerts` · `/tasks/<id>/reminders` (+ `/preview`, `/<rid>/edit`, `/<rid>/delete`) · `/admin/push/...` (key, subscribe, unsubscribe, status, test, test-all, `<id>/delete`) · `/admin/notifications` (+ `/ca-certificate`) |
 | `admin.py` | `/admin` · `/admin/panel_order` · `/admin/api_tokens` · `/admin/google_oauth/callback` · `/executeSQL` |
@@ -458,7 +463,7 @@ En `gtd_roles` solo se guardan los roles que difieren del valor por defecto (cad
 | Recordatorios / push / avisos | `reminders.py`, `send_reminders.py`, `browser_push.py`, `gtd/role_alerts.py` |
 | Kanban por defecto | `gtd/config.py` `DEFAULT_KANBAN_SUBCARDS`, `DEFAULT_CONFIG["kanban"]` |
 | Nueva integración | nuevo `*_import.py` + rutas en `gtd/views/` |
-| Estilos / JS | `static/style.css`, `static/*.js` (subir `v=`); drag&drop y atajos en `templates/base.html` |
+| Estilos / JS | `static/style.css`, `static/*.js` (subir `v=`); drag&drop en `static/drag_drop.js`, atajos en `static/shortcuts.js`, barra lateral en `static/sidebar.js`; URLs y datos para el JS en `gtd_config` de `templates/base.html` |
 | Documentación usuario | `templates/manual/*.html` + `README.md` |
 | Documentación AIDD | `AGENTS.md`, `CHANGELOG.md`, `ROADMAP.md`, `ISSUELOG.md`, `docs/` (ver `docs/process/process.playbook.md`); `tests/test_project_docs.py` comprueba los enlaces |
 
@@ -485,8 +490,9 @@ En `gtd_roles` solo se guardan los roles que difieren del valor por defecto (cad
 
 ### Frontend
 - **Drag & Drop**: HTML5 nativo + `data-drag-type`, `data-drop-type`, `data-target-id`; clases `.js-draggable-task`, `.js-drop-target`, `.dnd-dragging`, `.dnd-drop-active`. En la barra lateral, mantener ~600 ms sobre una carpeta colapsada la expande (`maybeExpandFolder`, `EXPAND_DELAY_MS`).
-- **Atajos globales** (`base.html`): `i` Inbox, `e` procesar Inbox, `h` hoy, `w` semana, `n` next, `x` próximo, `k` kanban, `p` proyectos, `c` carpetas, `t` etiquetas, `f` filtros, `q` buscar, `+` nueva tarea. Una página puede capturarlos antes con un listener en `window` en fase de captura.
-- **JS común** en `base.html`: `postJson`, `payloadFromTransfer`, `targetAccepts`.
+- **Atajos globales** (`static/shortcuts.js`): `i` Inbox, `e` procesar Inbox, `h` hoy, `w` semana, `n` next, `x` próximo, `k` kanban, `p` proyectos, `c` carpetas, `t` etiquetas, `f` filtros, `q` buscar, `+` nueva tarea. Una página puede capturarlos antes con un listener en `window` en fase de captura.
+- **JS común** en `static/` (sin lógica en `base.html`): `base.html` solo define `window.GTD_CONFIG` (URLs, `nextActionTag`, página de filtro/etiqueta) a partir de `gtd_config`; `drag_drop.js` expone `window.gtdDnd`. Tests: `tests/test_drag_drop.js`, `test_sidebar.js`, `test_shortcuts.js`, `test_audio.js`; `tests/test_base_scripts.py` impide volver a meter lógica inline en `base.html`.
+- **Nombres de rol en textos**: ayudas, placeholders y JS usan `R_TAG.<rol>` / `GTD_CONFIG.nextActionTag`, nunca `@NextAction` fijo (`tests/test_role_help_texts.py`).
 - **Actualización sin recargar**: `static/live_update.js`, ver [live_update.md](live_update.md).
 - **Service worker**: estáticos *cache-first*; `api/` siempre a red y sin caché.
 
@@ -534,7 +540,7 @@ En `gtd_roles` solo se guardan los roles que difieren del valor por defecto (cad
 2. **Nuevo tipo de recurrencia**: `_recurrence_patterns()` en `gtd/quick_entry.py` + `next_due_date()` en `gtd/recurrence.py`.
 3. **Nueva integración OAuth**: patrón de `calendar_import.py` / `gmail_import.py`.
 4. **Nueva columna / subcard Kanban**: Admin → Kanban.
-5. **Nuevo filtro lateral**: `templates/base.html` (barra lateral y su JS).
+5. **Nuevo filtro lateral**: `templates/base.html` (barra lateral) + `static/sidebar.js`.
 
 ---
 
@@ -556,11 +562,6 @@ grep -rn "cfg_int\|load_config\|save_config" gtd/ | head
 ## 16. Deuda técnica y pendientes
 
 - **Bot de Telegram** (`telegram_gtdAppbot.py`, propiedad de root): `/nextactions` usa `"NextAction"` literal en vez de `role_tag_filter("next_action")`, y crea tareas con su propio parser (`TAG_RE` restringida) en lugar de `parse_quick_entry`.
-- **`sql/esquema.sql`** puede ir por detrás de las migraciones; una instalación nueva necesita `esquema.sql` + `migrate.py up`.
-- **Columnas heredadas**: `tasks.board_col` y `tasks.board_order` no se usan en `gtd/`.
-- **JS en plantillas**: drag&drop, atajos y JS común viven en un `<script>` al final de `base.html` (sin tests); candidato a pasar a `static/`.
-- **`static/review_filters.html`**: plantilla HTML dentro de `static/`.
-- **Textos de ayuda** (placeholders, manual) siguen mostrando `@NextAction` como ejemplo en vez del canónico configurado.
 - **Sin tests**: ver §11 «Sin cobertura».
 
 ---

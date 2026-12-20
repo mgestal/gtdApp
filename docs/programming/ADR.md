@@ -32,7 +32,7 @@ Consulta el [Blueprint](programming.blueprint.md) para el contexto técnico.
 
 **Razón** Una migración que falla a mitad se puede repetir sin error.
 
-**Consecuencia** `sql/esquema.sql` puede ir por detrás (ver [I0002](../../ISSUELOG.md#i0002-esquemasql-por-detrás-de-las-migraciones)).
+**Consecuencia** `sql/esquema.sql` debe regenerarse con cada migración nueva para incluirla y marcarla como aplicada (`tests/test_schema_sql.py` lo comprueba).
 
 ## ADR 0004 · Roles GTD configurables
 

@@ -1,46 +1,45 @@
-/*M!999999\- enable the sandbox mode */ 
+-- Esquema completo de GTD App para instalaciones nuevas (MariaDB / MySQL, utf8mb4).
+-- Incluye todas las migraciones de migrations/ y las marca como aplicadas en schema_migrations.
+-- No borra nada: usa CREATE TABLE IF NOT EXISTS.
 --
--- Table structure for table `api_tokens`
---
+-- Regenerar tras aplicar una migración nueva (estructura de la BD, sin datos):
+--   mariadb-dump --no-data --compact --skip-add-drop-table gtd
+--   y después: quitar AUTO_INCREMENT=N, usar CREATE TABLE IF NOT EXISTS y añadir la versión abajo.
+-- tests/test_schema_sql.py comprueba que este archivo está al día.
 
-DROP TABLE IF EXISTS `api_tokens`;
-CREATE TABLE `api_tokens` (
-  `id` INT NOT NULL AUTO_INCREMENT,
-  `user_id` INT NOT NULL,
-  `device_name` VARCHAR(100) NOT NULL,
-  `token` CHAR(36) NOT NULL, -- UUID
-  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `last_used_at` DATETIME DEFAULT NULL,
-  `active` BOOLEAN NOT NULL DEFAULT TRUE,
+SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS=0;
+
+CREATE TABLE IF NOT EXISTS `TagsType` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(80) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_tags_type_name` (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS `api_tokens` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `device_name` varchar(100) NOT NULL,
+  `token` char(36) NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `last_used_at` datetime DEFAULT NULL,
+  `active` tinyint(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_token` (`token`),
   KEY `idx_user_id` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
--- MariaDB dump 10.19-11.8.6-MariaDB, for debian-linux-gnu (aarch64)
---
--- Host: 127.0.0.1    Database: gtd
--- ------------------------------------------------------
--- Server version	11.8.6-MariaDB-0+deb13u1 from Debian
-
-/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
-/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
-/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!40101 SET NAMES utf8mb4 */;
-/*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
-/*!40103 SET TIME_ZONE='+00:00' */;
-/*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
-/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
-/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
-/*M!100616 SET @OLD_NOTE_VERBOSITY=@@NOTE_VERBOSITY, NOTE_VERBOSITY=0 */;
-
---
--- Table structure for table `calendar_pending_events`
---
-
-DROP TABLE IF EXISTS `calendar_pending_events`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `calendar_pending_events` (
+CREATE TABLE IF NOT EXISTS `auth_login_attempts` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `ip` varchar(64) NOT NULL,
+  `success` tinyint(1) NOT NULL,
+  `totp_counter` bigint(20) DEFAULT NULL,
+  `user_agent` varchar(255) DEFAULT NULL,
+  `created_at_utc` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_auth_attempts_time` (`created_at_utc`),
+  KEY `idx_auth_attempts_ip` (`ip`,`created_at_utc`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS `calendar_pending_events` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `google_event_id` varchar(255) NOT NULL,
   `google_calendar_id` varchar(500) DEFAULT NULL,
@@ -55,17 +54,8 @@ CREATE TABLE `calendar_pending_events` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `google_event_id` (`google_event_id`),
   KEY `idx_cpe_state` (`state`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Table structure for table `filters`
---
-
-DROP TABLE IF EXISTS `filters`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `filters` (
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `filters` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `name` varchar(255) NOT NULL,
   `expression` varchar(500) NOT NULL,
@@ -73,17 +63,8 @@ CREATE TABLE `filters` (
   `updated_at` timestamp NULL DEFAULT NULL ON UPDATE current_timestamp(),
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_filter_name` (`name`)
-) ENGINE=InnoDB AUTO_INCREMENT=26 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Table structure for table `folders`
---
-
-DROP TABLE IF EXISTS `folders`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `folders` (
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS `folders` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `parent_id` int(11) DEFAULT NULL,
   `name` varchar(255) NOT NULL,
@@ -91,17 +72,8 @@ CREATE TABLE `folders` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_folder_parent_name` (`parent_id`,`name`),
   CONSTRAINT `fk_folders_parent` FOREIGN KEY (`parent_id`) REFERENCES `folders` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=34 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Table structure for table `imported_calendar_events`
---
-
-DROP TABLE IF EXISTS `imported_calendar_events`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `imported_calendar_events` (
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS `imported_calendar_events` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `google_event_id` varchar(255) NOT NULL,
   `task_id` int(11) NOT NULL,
@@ -109,17 +81,8 @@ CREATE TABLE `imported_calendar_events` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `google_event_id` (`google_event_id`),
   KEY `idx_imported_calendar_events_task_id` (`task_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=346 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Table structure for table `imported_emails`
---
-
-DROP TABLE IF EXISTS `imported_emails`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `imported_emails` (
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `imported_emails` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `gmail_message_id` varchar(255) NOT NULL,
   `gmail_thread_id` varchar(255) DEFAULT NULL,
@@ -128,17 +91,16 @@ CREATE TABLE `imported_emails` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `gmail_message_id` (`gmail_message_id`),
   KEY `idx_imported_emails_task_id` (`task_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=19 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Table structure for table `projects`
---
-
-DROP TABLE IF EXISTS `projects`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `projects` (
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `notification_reads` (
+  `reminder_id` int(11) NOT NULL,
+  `scheduled_at_utc` datetime NOT NULL,
+  `read_at_utc` datetime NOT NULL,
+  `dismissed_at_utc` datetime DEFAULT NULL,
+  PRIMARY KEY (`reminder_id`,`scheduled_at_utc`),
+  CONSTRAINT `fk_notification_read_reminder` FOREIGN KEY (`reminder_id`) REFERENCES `task_reminders` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS `projects` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `folder_id` int(11) DEFAULT NULL,
   `name` varchar(255) NOT NULL,
@@ -147,12 +109,12 @@ CREATE TABLE `projects` (
   `archived_at` datetime DEFAULT NULL,
   `deleted_at` datetime DEFAULT NULL,
   `deleted_prev_archived` tinyint(1) NOT NULL DEFAULT 0,
-  `auto_promote_nextaction` tinyint(1) DEFAULT NULL,
-  `board_visible` tinyint(1) NOT NULL DEFAULT 0,
-  `board_columns` json DEFAULT NULL,
   `active_name` varchar(255) GENERATED ALWAYS AS (if(`archived` = 0,`name`,NULL)) STORED,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NULL DEFAULT NULL,
+  `auto_promote_nextaction` tinyint(1) DEFAULT NULL,
+  `board_visible` tinyint(1) NOT NULL DEFAULT 0,
+  `board_columns` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`board_columns`)),
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_project_active_name` (`active_name`),
   KEY `idx_projects_folder` (`folder_id`),
@@ -160,17 +122,47 @@ CREATE TABLE `projects` (
   KEY `idx_projects_archived_at` (`archived_at`),
   KEY `idx_projects_deleted_at` (`deleted_at`),
   CONSTRAINT `fk_projects_folder` FOREIGN KEY (`folder_id`) REFERENCES `folders` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=62 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Table structure for table `recurring_task_runs`
---
-
-DROP TABLE IF EXISTS `recurring_task_runs`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `recurring_task_runs` (
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS `push_deliveries` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `occurrence_id` int(11) NOT NULL,
+  `subscription_id` int(11) NOT NULL,
+  `status` varchar(16) NOT NULL,
+  `attempts` int(11) NOT NULL DEFAULT 0,
+  `updated_at_utc` datetime NOT NULL,
+  `last_error` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_push_delivery` (`occurrence_id`,`subscription_id`),
+  KEY `fk_push_delivery_sub` (`subscription_id`),
+  CONSTRAINT `fk_push_delivery_occ` FOREIGN KEY (`occurrence_id`) REFERENCES `push_occurrences` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_push_delivery_sub` FOREIGN KEY (`subscription_id`) REFERENCES `push_subscriptions` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS `push_occurrences` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `reminder_id` int(11) NOT NULL,
+  `scheduled_at_utc` datetime NOT NULL,
+  `status` varchar(16) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_push_occurrence` (`reminder_id`,`scheduled_at_utc`),
+  CONSTRAINT `fk_push_occ_reminder` FOREIGN KEY (`reminder_id`) REFERENCES `task_reminders` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS `push_subscriptions` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `endpoint_hash` char(64) NOT NULL,
+  `endpoint` text NOT NULL,
+  `p256dh` varchar(128) NOT NULL,
+  `auth_key` varchar(128) NOT NULL,
+  `device_name` varchar(100) NOT NULL,
+  `scope_path` varchar(255) NOT NULL,
+  `origin` varchar(255) NOT NULL,
+  `active` tinyint(1) NOT NULL DEFAULT 1,
+  `expires_at_utc` datetime DEFAULT NULL,
+  `created_at_utc` datetime NOT NULL,
+  `updated_at_utc` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_push_endpoint` (`endpoint_hash`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS `recurring_task_runs` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `task_id` int(11) NOT NULL,
   `executed_at` datetime NOT NULL,
@@ -181,17 +173,51 @@ CREATE TABLE `recurring_task_runs` (
   KEY `idx_recurring_task_runs_task` (`task_id`),
   KEY `idx_recurring_task_runs_executed_at` (`executed_at`),
   CONSTRAINT `fk_recurring_task_runs_task` FOREIGN KEY (`task_id`) REFERENCES `tasks` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=51 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Table structure for table `subtasks`
---
-
-DROP TABLE IF EXISTS `subtasks`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `subtasks` (
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `reminder_deliveries` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `reminder_id` int(11) NOT NULL,
+  `scheduled_at_utc` datetime NOT NULL,
+  `status` varchar(16) NOT NULL,
+  `attempts` int(11) NOT NULL DEFAULT 0,
+  `updated_at_utc` datetime NOT NULL,
+  `last_error` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_reminder_occurrence` (`reminder_id`,`scheduled_at_utc`),
+  KEY `idx_reminder_delivery_status` (`status`),
+  CONSTRAINT `fk_delivery_reminder` FOREIGN KEY (`reminder_id`) REFERENCES `task_reminders` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS `reminder_worker_status` (
+  `id` int(11) NOT NULL,
+  `last_run_utc` datetime NOT NULL,
+  `last_error` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS `role_alert_deliveries` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `role` varchar(32) NOT NULL,
+  `task_id` int(11) NOT NULL,
+  `scheduled_at_utc` datetime NOT NULL,
+  `target` varchar(40) NOT NULL,
+  `status` varchar(16) NOT NULL,
+  `attempts` int(11) NOT NULL DEFAULT 0,
+  `updated_at_utc` datetime NOT NULL,
+  `last_error` varchar(255) DEFAULT NULL,
+  `read_at_utc` datetime DEFAULT NULL,
+  `dismissed_at_utc` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_role_alert` (`role`,`task_id`,`scheduled_at_utc`,`target`),
+  KEY `idx_role_alert_app` (`target`,`status`,`updated_at_utc`),
+  KEY `fk_role_alert_task` (`task_id`),
+  CONSTRAINT `fk_role_alert_task` FOREIGN KEY (`task_id`) REFERENCES `tasks` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS `schema_migrations` (
+  `version` char(4) NOT NULL,
+  `name` varchar(255) NOT NULL,
+  `applied_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`version`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS `subtasks` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `task_id` int(11) NOT NULL,
   `title` varchar(500) NOT NULL,
@@ -204,70 +230,48 @@ CREATE TABLE `subtasks` (
   KEY `idx_subtasks_due` (`due_date`),
   KEY `idx_subtasks_completed` (`completed_at`),
   CONSTRAINT `fk_subtasks_task` FOREIGN KEY (`task_id`) REFERENCES `tasks` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=62 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Table structure for table `tags`
---
-
-DROP TABLE IF EXISTS `tag_locations`;
-DROP TABLE IF EXISTS `tags`;
-DROP TABLE IF EXISTS `TagsType`;
-CREATE TABLE `TagsType` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `name` varchar(80) NOT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_tags_type_name` (`name`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
-
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `tags` (
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS `tag_locations` (
+  `tag_id` int(11) NOT NULL,
+  `latitude` double NOT NULL,
+  `longitude` double NOT NULL,
+  `radius_m` double NOT NULL,
+  PRIMARY KEY (`tag_id`),
+  CONSTRAINT `fk_tag_location_tag` FOREIGN KEY (`tag_id`) REFERENCES `tags` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS `tags` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `name` varchar(100) NOT NULL,
   `type_id` int(11) DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_tag_name` (`name`),
-  KEY `idx_tags_type_id` (`type_id`),
+  KEY `fk_tags_type` (`type_id`),
   CONSTRAINT `fk_tags_type` FOREIGN KEY (`type_id`) REFERENCES `TagsType` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=45 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Table structure for table `task_tags`
---
-
-DROP TABLE IF EXISTS `task_tags`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `task_tags` (
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS `task_reminders` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `task_id` int(11) NOT NULL,
+  `kind` varchar(16) NOT NULL,
+  `fixed_at_utc` datetime DEFAULT NULL,
+  `offset_minutes` int(11) DEFAULT NULL,
+  `date_only_time` time DEFAULT NULL,
+  `created_at_utc` datetime NOT NULL,
+  `send_telegram` tinyint(1) NOT NULL DEFAULT 1,
+  `send_browser` tinyint(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  KEY `idx_reminders_task` (`task_id`),
+  CONSTRAINT `fk_reminders_task` FOREIGN KEY (`task_id`) REFERENCES `tasks` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS `task_tags` (
   `task_id` int(11) NOT NULL,
   `tag_id` int(11) NOT NULL,
   PRIMARY KEY (`task_id`,`tag_id`),
   KEY `idx_tasktags_tag` (`tag_id`),
   CONSTRAINT `fk_tasktags_tag` FOREIGN KEY (`tag_id`) REFERENCES `tags` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_tasktags_task` FOREIGN KEY (`task_id`) REFERENCES `tasks` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
-CREATE TABLE IF NOT EXISTS tag_locations (
-  tag_id INT NOT NULL PRIMARY KEY,
-  latitude DOUBLE NOT NULL,
-  longitude DOUBLE NOT NULL,
-  radius_m DOUBLE NOT NULL,
-  CONSTRAINT fk_tag_location_tag FOREIGN KEY (tag_id) REFERENCES tags(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
---
--- Table structure for table `tasks`
---
-
-DROP TABLE IF EXISTS `tasks`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `tasks` (
+CREATE TABLE IF NOT EXISTS `tasks` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `project_id` int(11) DEFAULT NULL,
   `folder_id` int(11) DEFAULT NULL,
@@ -276,18 +280,13 @@ CREATE TABLE `tasks` (
   `location` varchar(1024) DEFAULT NULL,
   `due_date` date DEFAULT NULL,
   `due_time` time DEFAULT NULL,
+  `start_date` date DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `completed_at` datetime DEFAULT NULL,
   `last_completed_at` datetime DEFAULT NULL,
   `recurrence_rule` varchar(255) DEFAULT NULL,
   `max_occurrences` int(11) DEFAULT NULL,
   `priority` tinyint(4) DEFAULT NULL,
-  `sort_order` int(11) DEFAULT NULL,
-  `kanban_status` varchar(20) NOT NULL DEFAULT 'inbox',
-  `project_board_status` varchar(80) DEFAULT NULL,
-  `project_board_order` int(11) DEFAULT NULL,
-  `board_col` varchar(20) DEFAULT NULL,
-  `board_order` int(11) DEFAULT NULL,
   `archived` tinyint(1) NOT NULL DEFAULT 0,
   `archived_at` datetime DEFAULT NULL,
   `deleted_at` datetime DEFAULT NULL,
@@ -296,6 +295,7 @@ CREATE TABLE `tasks` (
   `google_event_id` varchar(255) DEFAULT NULL,
   `google_event_etag` varchar(255) DEFAULT NULL,
   `calendar_sync_state` varchar(40) NOT NULL DEFAULT 'none',
+  `calendar_sync_ignored` tinyint(1) NOT NULL DEFAULT 0,
   `calendar_sync_error` text DEFAULT NULL,
   `calendar_last_synced_hash` char(64) DEFAULT NULL,
   `calendar_last_synced_at` datetime DEFAULT NULL,
@@ -303,6 +303,10 @@ CREATE TABLE `tasks` (
   `calendar_remote_updated_at` datetime DEFAULT NULL,
   `calendar_conflict_payload` longtext DEFAULT NULL,
   `calendar_conflict_at` datetime DEFAULT NULL,
+  `sort_order` int(11) DEFAULT NULL,
+  `kanban_status` varchar(20) NOT NULL DEFAULT 'inbox',
+  `project_board_status` varchar(80) DEFAULT NULL,
+  `project_board_order` int(11) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_tasks_project` (`project_id`),
   KEY `idx_tasks_due` (`due_date`),
@@ -313,107 +317,41 @@ CREATE TABLE `tasks` (
   KEY `idx_tasks_google_event_id` (`google_event_id`),
   KEY `idx_tasks_calendar_sync_state` (`calendar_sync_state`),
   KEY `idx_tasks_priority` (`priority`),
-  KEY `idx_tasks_project_sort` (`project_id`,`sort_order`),
   KEY `idx_tasks_deleted_at` (`deleted_at`),
+  KEY `idx_sort_order` (`project_id`,`sort_order`),
+  KEY `idx_tasks_start_date` (`start_date`),
   FULLTEXT KEY `ftx_tasks_title_notes` (`title`,`notes`),
   CONSTRAINT `fk_tasks_folder` FOREIGN KEY (`folder_id`) REFERENCES `folders` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
   CONSTRAINT `fk_tasks_project` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=782 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
-CREATE TABLE IF NOT EXISTS task_reminders (
-  id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  task_id INT NOT NULL,
-  kind VARCHAR(16) NOT NULL,
-  fixed_at_utc DATETIME DEFAULT NULL,
-  offset_minutes INT DEFAULT NULL,
-  date_only_time TIME DEFAULT NULL,
-  created_at_utc DATETIME NOT NULL,
-  send_telegram TINYINT(1) NOT NULL DEFAULT 1,
-  send_browser TINYINT(1) NOT NULL DEFAULT 0,
-  KEY idx_reminders_task (task_id),
-  CONSTRAINT fk_reminders_task FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS `tasks_priority_backup_20260324_131748` (
+  `id` int(11) NOT NULL DEFAULT 0,
+  `priority` tinyint(4) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `completed_at` datetime DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `tasks_priority_backup_20260324_131932` (
+  `id` int(11) NOT NULL DEFAULT 0,
+  `priority` tinyint(4) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `completed_at` datetime DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `weekly_reviews` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `started_at` datetime NOT NULL,
+  `finished_at` datetime DEFAULT NULL,
+  `checked_blocks` varchar(255) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id`),
+  KEY `idx_weekly_reviews_finished` (`finished_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE IF NOT EXISTS reminder_deliveries (
-  id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  reminder_id INT NOT NULL,
-  scheduled_at_utc DATETIME NOT NULL,
-  status VARCHAR(16) NOT NULL,
-  attempts INT NOT NULL DEFAULT 0,
-  updated_at_utc DATETIME NOT NULL,
-  last_error VARCHAR(255) DEFAULT NULL,
-  UNIQUE KEY uq_reminder_occurrence (reminder_id, scheduled_at_utc),
-  KEY idx_reminder_delivery_status (status),
-  CONSTRAINT fk_delivery_reminder FOREIGN KEY (reminder_id) REFERENCES task_reminders(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+SET FOREIGN_KEY_CHECKS=1;
 
-CREATE TABLE IF NOT EXISTS notification_reads (
-  reminder_id INT NOT NULL,
-  scheduled_at_utc DATETIME NOT NULL,
-  read_at_utc DATETIME NOT NULL,
-  PRIMARY KEY (reminder_id, scheduled_at_utc),
-  CONSTRAINT fk_notification_read_reminder FOREIGN KEY (reminder_id) REFERENCES task_reminders(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE IF NOT EXISTS reminder_worker_status (
-  id INT NOT NULL PRIMARY KEY,
-  last_run_utc DATETIME NOT NULL,
-  last_error VARCHAR(255) DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE IF NOT EXISTS push_subscriptions (
-  id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  endpoint_hash CHAR(64) NOT NULL,
-  endpoint TEXT NOT NULL,
-  p256dh VARCHAR(128) NOT NULL,
-  auth_key VARCHAR(128) NOT NULL,
-  device_name VARCHAR(100) NOT NULL,
-  scope_path VARCHAR(255) NOT NULL,
-  origin VARCHAR(255) NOT NULL,
-  active TINYINT(1) NOT NULL DEFAULT 1,
-  created_at_utc DATETIME NOT NULL,
-  updated_at_utc DATETIME NOT NULL,
-  UNIQUE KEY uq_push_endpoint (endpoint_hash)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE IF NOT EXISTS push_occurrences (
-  id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  reminder_id INT NOT NULL,
-  scheduled_at_utc DATETIME NOT NULL,
-  status VARCHAR(16) NOT NULL,
-  UNIQUE KEY uq_push_occurrence (reminder_id, scheduled_at_utc),
-  CONSTRAINT fk_push_occ_reminder FOREIGN KEY (reminder_id) REFERENCES task_reminders(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-CREATE TABLE IF NOT EXISTS push_deliveries (
-  id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  occurrence_id INT NOT NULL,
-  subscription_id INT NOT NULL,
-  status VARCHAR(16) NOT NULL,
-  attempts INT NOT NULL DEFAULT 0,
-  updated_at_utc DATETIME NOT NULL,
-  last_error VARCHAR(255) DEFAULT NULL,
-  UNIQUE KEY uq_push_delivery (occurrence_id, subscription_id),
-  CONSTRAINT fk_push_delivery_occ FOREIGN KEY (occurrence_id) REFERENCES push_occurrences(id) ON DELETE CASCADE,
-  CONSTRAINT fk_push_delivery_sub FOREIGN KEY (subscription_id) REFERENCES push_subscriptions(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
---
--- Dumping events for database 'gtd'
---
-
---
--- Dumping routines for database 'gtd'
---
-/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
-
-/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
-/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
-/*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
-/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
-/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
-/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
-/*M!100616 SET NOTE_VERBOSITY=@OLD_NOTE_VERBOSITY */;
-
--- Dump completed on 2026-04-14 13:02:22
+INSERT IGNORE INTO `schema_migrations` (`version`, `name`) VALUES
+('0001','baseline'),
+('0002','push_subscription_expiry'),
+('0003','revisiones_semanales'),
+('0004','avisos_por_etiqueta'),
+('0005','borrar_notificaciones'),
+('0006','fecha_inicio'),
+('0007','eliminar_columnas_tablero_heredadas');

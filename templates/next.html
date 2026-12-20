@@ -3,7 +3,7 @@
 
 <div class="page-title">
   <h1>Anytime - En cualquier momento</h1>
-  <p class="subtitle">Tareas etiquetadas con @NextAction.</p>
+  <p class="subtitle">Tareas etiquetadas con @{{ R_TAG.next_action }}.</p>
 </div>
 
 <div class="pager next-pager" style="display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:10px;">
@@ -313,7 +313,7 @@
 
   {% else %}
     <div class="empty">
-      No hay tareas con la etiqueta NextAction.
+      No hay tareas con la etiqueta {{ R_TAG.next_action }}.
     </div>
   {% endif %}
 

@@ -36,6 +36,7 @@ Escribe el mensaje de commit en español, en imperativo y con una línea de resu
 
 Un cambio está hecho cuando pasan `.venv/bin/python -m unittest discover -s tests -t .` y los tests JS, y el [registro diario](logs/) guarda el resultado.
 Registra los cambios visibles en el [changelog](../../CHANGELOG.md). Actualiza también `README.md` y `templates/manual/` si cambia lo que ve el usuario, y el contexto técnico si cambia la arquitectura o el esquema.
+Si el cambio añade una migración, regenera `sql/esquema.sql` (instrucciones en su cabecera).
 Para desplegar, aplica las migraciones nuevas (`migrate.py up`, con aprobación) y ejecuta `touch wsgi.py`. Después abre la vista cambiada en el servidor.
 Archiva las Requests cerradas y las Specs temporales completadas.
 

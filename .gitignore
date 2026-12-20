@@ -32,6 +32,7 @@ instance/.vapid-*
 
 # Logs
 *.log
+!docs/process/logs/*.log
 
 # IDE
 .vscode/

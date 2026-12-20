@@ -1,0 +1,13 @@
+12:00 INFO  Plantillas AIDD descargadas de AIDDlabs/AIDDbook (main/examples/templates).
+12:00 INFO  contexto/ movido a docs/programming/contexto/ con git mv; CLAUDE.md y .gitignore actualizados.
+12:00 INFO  Tests nuevos tests/test_project_docs.py en rojo (módulo gtd.views.project_docs inexistente).
+12:00 INFO  Visor /admin/docs implementado (gtd/views/project_docs.py, templates/project_docs.html, panel «docs» en Admin). Dependencia Markdown==3.7.
+12:00 INFO  Documentos AIDD escritos: README (sección añadida), AGENTS, CHANGELOG, ROADMAP, ISSUELOG, Brief, glosario, dominio, DESIGN, Features F0001-F0003, Blueprint, arquitectura, ADR, Playbook, flujo.
+19:21 INFO  Copia completa previa: backups/gtd_backup_20261220_192125.sql (672 KB, dump completo).
+19:25 INFO  I0003: migración 0007 aplicada en la BD real; tasks ya no tiene board_col ni board_order. Tests: tests/test_legacy_columns.py.
+19:35 INFO  I0002: sql/esquema.sql regenerado desde la estructura de la BD (sin datos), CREATE TABLE IF NOT EXISTS y schema_migrations 0001-0007. Tests: tests/test_schema_sql.py.
+19:35 WARN  I0002: no se pudo probar la carga de esquema.sql en un MySQL desechable (sin permisos de Docker).
+20:00 INFO  I0004: JS de base.html a static/ (base_dialogs, sidebar, drag_drop, shortcuts, pwa); review_filters.html a templates/ con ruta /review/filtros. Tests: test_base_scripts.py, test_sidebar.js, test_drag_drop.js, test_shortcuts.js.
+20:10 INFO  I0005: textos de ayuda y dictado con el nombre canónico de NextAction. Tests: test_role_help_texts.py, test_audio.js.
+20:10 INFO  Features F0001-F0003 y plantilla .feature en Gherkin español (# language: es).
+20:15 INFO  Suite completa: 324 tests Python OK (18 omitidos) y todos los tests JS OK. Páginas reales renderizadas con escrituras bloqueadas: OK.

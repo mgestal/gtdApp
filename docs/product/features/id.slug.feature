@@ -1,14 +1,15 @@
-# Product scope: [Brief](../product.brief.md#scope)
+# language: es
+# Product scope: [Brief](../product.brief.md#alcance)
 # Use the Feature ID from the file name. Tag the primary Spec. Remove Spec tags in Spec-less.
 @{id} @{spec-id}
-Feature: {feature-name}
-  As a {role}
-  I want {capability}
-  So that {benefit}
+Característica: {feature-name}
+  Como {role}
+  Quiero {capability}
+  Para {benefit}
 
   # Each Scenario is part of the behavior contract. Tag other Specs that it covers.
   @{scenario-id}
-  Scenario: {scenario-name}
-    Given {initial-state}
-    When {action}
-    Then {observable-result}
+  Escenario: {scenario-name}
+    Dado {initial-state}
+    Cuando {action}
+    Entonces {observable-result}

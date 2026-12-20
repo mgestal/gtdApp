@@ -366,6 +366,8 @@ SQL
 mysql -u gtd -p gtd < sql/esquema.sql
 ```
 
+`sql/esquema.sql` crea el esquema completo y marca todas las migraciones como aplicadas. Las migraciones posteriores se aplican solas al arrancar la app (o con `.venv/bin/python migrate.py up`).
+
 Si estás actualizando una instalación existente (sin recrear la base de datos), aplica esta migración para habilitar el orden manual en proyectos:
 
 ```sql

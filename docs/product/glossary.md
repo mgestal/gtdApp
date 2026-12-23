@@ -44,6 +44,10 @@ Ejemplo: «Regar plantas cada 3 días».
 
 Registro de una vez que se completó una tarea periódica (`recurring_task_runs`).
 
+### Evento de tarea
+
+Cambio registrado en el historial de una tarea (`task_events`): alta, movimiento, cambio de fecha, completar, reabrir o ejecución de periódica.
+
 ### Evento de cierre
 
 Una tarea puntual completada o una ejecución de una periódica. El dashboard cuenta eventos de cierre.

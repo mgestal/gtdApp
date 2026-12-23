@@ -32,6 +32,7 @@ Consulta el [diagrama de dominio](../product/domain.diagram.md) para las reglas 
 
 - Responsabilidad: acceso a la BD y evolución del esquema.
 - Interfaz: `q`, `q1`, `exec_sql`, `commit`, `rollback`. Migraciones `NNNN_*.py` con `migrate.py`.
+- Historial: triggers de BD escriben `task_events` (ver el ADR 0008 en [decisiones](ADR.md)).
 
 ### Procesos en segundo plano
 

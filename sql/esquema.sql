@@ -3,8 +3,9 @@
 -- No borra nada: usa CREATE TABLE IF NOT EXISTS.
 --
 -- Regenerar tras aplicar una migración nueva (estructura de la BD, sin datos):
---   mariadb-dump --no-data --compact --skip-add-drop-table gtd
+--   mariadb-dump --no-data --compact --skip-add-drop-table --skip-triggers gtd
 --   y después: quitar AUTO_INCREMENT=N, usar CREATE TABLE IF NOT EXISTS y añadir la versión abajo.
+--   Los triggers se copian de la constante TRIGGERS de su migración (entre DELIMITER ;;), sin DEFINER.
 -- tests/test_schema_sql.py comprueba que este archivo está al día.
 
 SET NAMES utf8mb4;
@@ -345,6 +346,19 @@ CREATE TABLE IF NOT EXISTS `weekly_reviews` (
   KEY `idx_weekly_reviews_finished` (`finished_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE IF NOT EXISTS `task_events` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `task_id` int(11) NOT NULL,
+  `event_type` varchar(20) NOT NULL,
+  `old_value` varchar(64) DEFAULT NULL,
+  `new_value` varchar(64) DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_task_events_task` (`task_id`,`created_at`),
+  KEY `idx_task_events_type` (`event_type`,`created_at`),
+  CONSTRAINT `fk_task_events_task` FOREIGN KEY (`task_id`) REFERENCES `tasks` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 SET FOREIGN_KEY_CHECKS=1;
 
 INSERT IGNORE INTO `schema_migrations` (`version`, `name`) VALUES
@@ -354,4 +368,46 @@ INSERT IGNORE INTO `schema_migrations` (`version`, `name`) VALUES
 ('0004','avisos_por_etiqueta'),
 ('0005','borrar_notificaciones'),
 ('0006','fecha_inicio'),
-('0007','eliminar_columnas_tablero_heredadas');
+('0007','eliminar_columnas_tablero_heredadas'),
+('0008','registro_eventos_tareas');
+
+-- Triggers de task_events (migrations/0008_registro_eventos_tareas.py, constante TRIGGERS).
+DROP TRIGGER IF EXISTS `trg_task_events_tasks_ai`;
+DELIMITER ;;
+CREATE TRIGGER trg_task_events_tasks_ai AFTER INSERT ON tasks FOR EACH ROW
+BEGIN
+  INSERT INTO task_events (task_id, event_type, new_value) VALUES (NEW.id, 'created', CASE WHEN NEW.project_id IS NOT NULL THEN CONCAT('p:', NEW.project_id) WHEN NEW.folder_id IS NOT NULL THEN CONCAT('f:', NEW.folder_id) ELSE 'inbox' END);
+END;;
+DELIMITER ;
+
+DROP TRIGGER IF EXISTS `trg_task_events_tasks_au`;
+DELIMITER ;;
+CREATE TRIGGER trg_task_events_tasks_au AFTER UPDATE ON tasks FOR EACH ROW
+BEGIN
+  DECLARE old_loc VARCHAR(32);
+  DECLARE new_loc VARCHAR(32);
+  SET old_loc = CASE WHEN OLD.project_id IS NOT NULL THEN CONCAT('p:', OLD.project_id) WHEN OLD.folder_id IS NOT NULL THEN CONCAT('f:', OLD.folder_id) ELSE 'inbox' END;
+  SET new_loc = CASE WHEN NEW.project_id IS NOT NULL THEN CONCAT('p:', NEW.project_id) WHEN NEW.folder_id IS NOT NULL THEN CONCAT('f:', NEW.folder_id) ELSE 'inbox' END;
+  IF NOT (old_loc <=> new_loc) THEN
+    INSERT INTO task_events (task_id, event_type, old_value, new_value) VALUES (NEW.id, 'moved', old_loc, new_loc);
+  END IF;
+  IF NOT (OLD.due_date <=> NEW.due_date) THEN
+    INSERT INTO task_events (task_id, event_type, old_value, new_value)
+    VALUES (NEW.id, 'due_changed', OLD.due_date, NEW.due_date);
+  END IF;
+  IF OLD.completed_at IS NULL AND NEW.completed_at IS NOT NULL THEN
+    INSERT INTO task_events (task_id, event_type, new_value) VALUES (NEW.id, 'completed', NEW.completed_at);
+  ELSEIF OLD.completed_at IS NOT NULL AND NEW.completed_at IS NULL THEN
+    INSERT INTO task_events (task_id, event_type, old_value) VALUES (NEW.id, 'reopened', OLD.completed_at);
+  END IF;
+END;;
+DELIMITER ;
+
+DROP TRIGGER IF EXISTS `trg_task_events_runs_ai`;
+DELIMITER ;;
+CREATE TRIGGER trg_task_events_runs_ai AFTER INSERT ON recurring_task_runs FOR EACH ROW
+BEGIN
+  INSERT INTO task_events (task_id, event_type, old_value, new_value)
+  VALUES (NEW.task_id, 'run', NEW.previous_due_date, NEW.next_due_date);
+END;;
+DELIMITER ;

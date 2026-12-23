@@ -28,6 +28,7 @@ erDiagram
   TASK ||--o{ TASK_REMINDER : "programa"
   TASK_REMINDER ||--o{ REMINDER_DELIVERY : "envía"
   TASK ||--o{ ROLE_ALERT_DELIVERY : "avisa por rol"
+  TASK ||--o{ TASK_EVENT : "historial (triggers)"
   TASK ||--o| IMPORTED_EMAIL : "viene de"
   TASK ||--o| IMPORTED_CALENDAR_EVENT : "viene de"
 ```

@@ -5,9 +5,8 @@ Lee las reglas en el Playbook, sección «Registros de sesión»: process.playbo
 
 NEXT
 ----
-- Decidir si se hace commit de los festivos (ROADMAP Ahora 1).
-- Siguiente objetivo del roadmap: tabla task_events (Ahora 2).
-- Probar en el navegador el panel Admin → Festivos y la marca «festivo».
+- Decidir si se hace commit de task_events (ROADMAP Ahora 2).
+- Siguiente objetivo: métricas con los datos actuales (Ahora 3); las de flujo necesitan unas semanas de historial.
 
 BLOCK
 -----
@@ -15,6 +14,7 @@ BLOCK
 
 LAST
 ----
+- 2026-12-24: task_events con triggers (migración 0008 aplicada; copia backups/gtd_backup_20261224_000608.sql; prueba con ROLLBACK correcta).
 - 2026-12-23: festivos en «cada laboral» (Nager.Date ES/ES-GA + manuales), primera ocurrencia, marca «festivo», panel Admin y caché desde el cron. ROADMAP ampliado con métricas y fuentes abiertas.
 - 2026-12-20: I0002-I0005 corregidos y publicados (commit c2c3bfb).
 - 2026-12-20: documentación AIDD creada y publicada (commit 05d435e).

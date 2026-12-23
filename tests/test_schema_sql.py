@@ -13,6 +13,7 @@ DDL_SOURCES = ["reminders.py", "browser_push.py", "auth.py", "gtd/gmail.py",
 TABLE_RE = re.compile(r"CREATE TABLE IF NOT EXISTS `?(\w+)`?", re.I)
 COLUMN_RE = re.compile(r"ADD COLUMN IF NOT EXISTS `?(\w+)`?", re.I)
 DROP_RE = re.compile(r"DROP COLUMN IF EXISTS `?(\w+)`?", re.I)
+TRIGGER_RE = re.compile(r"CREATE TRIGGER `?(\w+)`?", re.I)
 
 
 def ddl_text():
@@ -39,6 +40,12 @@ class SchemaSqlTests(unittest.TestCase):
         for column in sorted(set(DROP_RE.findall(ddl_text()))):
             with self.subTest(column=column):
                 self.assertNotRegex(self.sql, rf"(?m)^\s*`{column}`\s")
+
+    def test_creates_every_trigger_created_by_migrations(self):
+        """Si esquema.sql marca una migración como aplicada, debe crear también sus triggers."""
+        for trigger in sorted(set(TRIGGER_RE.findall(ddl_text()))):
+            with self.subTest(trigger=trigger):
+                self.assertRegex(self.sql, rf"CREATE TRIGGER `?{trigger}`?\s")
 
     def test_marks_every_migration_as_applied(self):
         for migration in schema.discover_migrations():

@@ -189,6 +189,7 @@ Visión general de GTD App para que un LLM entienda su estructura, reglas de neg
 | `notification_reads` | Lecturas de la campana | `reminder_id`, `scheduled_at_utc`, `read_at_utc`, `dismissed_at_utc` |
 | `role_alert_deliveries` | Avisos por etiqueta + entradas de la campana | `role`, `task_id`, `scheduled_at_utc`, `target`, `status`, `read_at_utc`, `dismissed_at_utc` |
 | `weekly_reviews` | Revisiones semanales | `id`, `started_at`, `finished_at`, `checked_blocks` |
+| `task_events` | Historial de tareas, escrito **solo por triggers** (§3.4) | `task_id` (CASCADE), `event_type`, `old_value`, `new_value`, `created_at` |
 | `auth_login_attempts` | Intentos de login (bloqueo por IP/global) | |
 | `schema_migrations` | Migraciones aplicadas | |
 
@@ -205,8 +206,27 @@ Relaciones: `tasks.project_id`, `tasks.folder_id`, `projects.folder_id` → SET 
 | `0005_borrar_notificaciones` | `dismissed_at_utc` en `notification_reads` y `role_alert_deliveries` |
 | `0006_fecha_inicio` | `tasks.start_date` + índice `idx_tasks_start_date` |
 | `0007_eliminar_columnas_tablero_heredadas` | Borra `tasks.board_col` y `tasks.board_order` (sin uso) |
+| `0008_registro_eventos_tareas` | Tabla `task_events` + triggers `trg_task_events_tasks_ai`, `trg_task_events_tasks_au`, `trg_task_events_runs_ai` |
 
 Se aplican las pendientes en la primera petición de cada proceso (con `GET_LOCK`) o con `migrate.py up`. Para instalaciones nuevas basta `sql/esquema.sql`: crea el esquema completo y marca todas las migraciones como aplicadas. **Al añadir una migración, regenera `sql/esquema.sql`** (instrucciones en su cabecera; lo comprueba `tests/test_schema_sql.py`).
+
+
+### 3.4 Eventos de tareas (`task_events`)
+
+Los escriben triggers de BD (`migrations/0008_registro_eventos_tareas.py`), así que capturan todas las vías: web, importadores, Calendar y bot de Telegram. **El código no escribe en `task_events`.**
+
+| `event_type` | Cuándo | `old_value` → `new_value` |
+|--------------|--------|---------------------------|
+| `created` | INSERT en `tasks` | — → ubicación |
+| `moved` | cambia la ubicación | `inbox` \| `p:<id>` \| `f:<id>` (el proyecto prevalece sobre la carpeta) |
+| `due_changed` | cambia `due_date` (NULL-safe) | fecha → fecha; aplazamiento si la nueva es posterior |
+| `completed` / `reopened` | `completed_at` pasa de NULL a valor / al revés | — → `completed_at` / `completed_at` → — |
+| `run` | INSERT en `recurring_task_runs` | `previous_due_date` → `next_due_date` |
+
+- Completar una periódica no cambia `due_date`: genera `run`, no `due_changed`. Deshacer la última ejecución no genera evento.
+- Las acciones de las claves foráneas (SET NULL al borrar un proyecto o carpeta) **no disparan triggers**: esas tareas pasan al Inbox sin `moved`.
+- Los eventos se borran con su tarea (ON DELETE CASCADE). El historial empieza el 2026-12-24.
+- Un trigger con una columna errónea no falla al crearse sino en cada escritura: `tests/test_task_events.py` comprueba que solo usan columnas de `sql/esquema.sql`. Para cambiarlos, migración nueva con `DROP TRIGGER IF EXISTS` + `CREATE TRIGGER` y copiarlos a `esquema.sql`.
 
 ---
 

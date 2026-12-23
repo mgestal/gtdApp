@@ -1,0 +1,6 @@
+00:06 INFO  Copia completa previa: backups/gtd_backup_20261224_000608.sql (dump completo).
+00:06 INFO  tests/test_task_events.py y test_schema_sql.py (triggers) en rojo; migración 0008 desarrollada fuera de migrations/ para que la app no aplicara el esqueleto.
+00:07 INFO  Migración 0008 aplicada (tabla task_events + 3 triggers).
+00:07 INFO  Prueba real en transacción con ROLLBACK: created, moved, due_changed x2, completed, reopened, run; un cambio de título no genera evento; 0 filas tras ROLLBACK.
+00:10 INFO  sql/esquema.sql: tabla task_events, triggers (DELIMITER ;;) y versión 0008.
+00:10 INFO  Suite completa: 355 tests Python OK (18 omitidos) y tests JS OK.

@@ -73,3 +73,13 @@ Consulta el [Blueprint](programming.blueprint.md) para el contexto técnico.
 **Razón** Una petición web o un test nunca esperan a la red. Sin conexión, la app sigue con lunes a viernes y las fechas manuales.
 
 **Consecuencia** Un año sin descargar no tiene festivos de Nager.Date hasta el siguiente pase del cron. La caché no entra en las copias de la BD, pero se puede volver a descargar.
+
+## ADR 0008 · Historial de tareas con triggers de BD
+
+**Contexto** Las métricas de flujo (tiempo en el Inbox, aplazamientos, fiabilidad del plan) necesitan saber cuándo cambió cada tarea. Las tareas se escriben desde 16 archivos, incluido el bot de Telegram (propiedad de root) y los importadores.
+
+**Decisión** Tabla `task_events` escrita solo por triggers AFTER INSERT/UPDATE en `tasks` y AFTER INSERT en `recurring_task_runs`. Eventos: `created`, `moved`, `due_changed`, `completed`, `reopened`, `run`.
+
+**Razón** Un trigger captura todas las vías de escritura sin tocar su código ni depender de que cada vía llame a un helper.
+
+**Consecuencia** Los tests simulan la BD y solo comprueban el SQL de los triggers; la migración se probó en la BD real dentro de una transacción revertida. Las acciones de claves foráneas no generan eventos. `sql/esquema.sql` debe incluir los triggers.

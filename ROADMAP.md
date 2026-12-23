@@ -17,7 +17,7 @@
 
 ### 2. Registro de eventos de tareas (`task_events`)
 
-![Status: discovery](https://img.shields.io/badge/status-discovery-lightgrey) ![Confidence: high](https://img.shields.io/badge/confidence-high-brightgreen)
+![Status: done](https://img.shields.io/badge/status-done-brightgreen) ![Confidence: high](https://img.shields.io/badge/confidence-high-brightgreen)
 
 - Capacidad: guardar crear, mover, posponer, etiquetar y completar con su fecha. Es la base de las métricas de flujo.
 - Medida de éxito: cada acción de esas cinco deja un evento. El historial empieza a contar el día que se activa.

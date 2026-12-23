@@ -13,6 +13,7 @@ El proyecto aún no publica versiones numeradas. Las entradas se agrupan por fec
 - Guía de filtros de la revisión semanal en `/review/filtros`.
 - Festivos: `cada laboral` salta los festivos nacionales y autonómicos (Nager.Date) y los propios; panel **Admin → 🎉 Festivos** y marca «festivo» en las tareas que vencen en uno.
 - `cada laboral` sin fecha empieza el primer día laborable desde hoy.
+- Historial de tareas (`task_events`): altas, movimientos, cambios de fecha, completar/reabrir y ejecuciones de periódicas, registrados por la BD desde el 2026-12-24. Base de las próximas métricas de flujo.
 
 ### Cambiado
 

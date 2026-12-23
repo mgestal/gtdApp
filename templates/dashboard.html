@@ -247,6 +247,56 @@
     .db-tag-4 { background: #ede9fe; color: #5b21b6; }
     .db-tag-5 { background: #fde68a; color: #78350f; }
 
+    .db-balance-row {
+      display: grid;
+      grid-template-columns: 4.5rem minmax(0, 1fr) 3.5rem;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .db-balance-row:last-child {
+      margin-bottom: 0;
+    }
+    .db-balance-bars .db-bar-bg {
+      height: 9px;
+    }
+    .db-balance-bars .db-bar-bg + .db-bar-bg {
+      margin-top: 3px;
+    }
+    .db-bar-fill.created {
+      background: #f59e0b;
+    }
+    .db-balance-net {
+      text-align: right;
+      font-weight: 700;
+    }
+    .db-periodic-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+      gap: 14px;
+      margin-bottom: 14px;
+      align-items: start;
+    }
+    .db-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    .db-table th, .db-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid #e8edf3;
+      text-align: right;
+      white-space: nowrap;
+    }
+    .db-table th:first-child, .db-table td:first-child {
+      text-align: left;
+      white-space: normal;
+    }
+    .db-table th {
+      color: #5f6f86;
+      font-weight: 600;
+    }
+
     @media (max-width: 1100px) {
       .db-kpis {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -255,6 +305,9 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
       .db-bottom-grid {
+        grid-template-columns: 1fr;
+      }
+      .db-periodic-grid {
         grid-template-columns: 1fr;
       }
     }
@@ -396,6 +449,25 @@
     </article>
   </section>
 
+  <article class="db-card" style="margin-bottom:14px">
+    <h2>Balance semanal de puntuales</h2>
+    {% for w in weekly_balance %}
+      <div class="db-balance-row">
+        <div title="{{ w.start.strftime('%d/%m') }}–{{ w.end.strftime('%d/%m') }}">{{ w.label }}</div>
+        <div class="db-balance-bars" title="{{ w.created }} creadas · {{ w.closed }} cerradas">
+          <div class="db-bar-bg"><div class="db-bar-fill created" data-pct="{{ w.created_pct }}"></div></div>
+          <div class="db-bar-bg"><div class="db-bar-fill" data-pct="{{ w.closed_pct }}"></div></div>
+        </div>
+        <div class="db-balance-net {{ 'db-down' if w.net > 0 else ('db-up' if w.net < 0 else '') }}">{{ '%+d'|format(w.net) if w.net else '0' }}</div>
+      </div>
+    {% endfor %}
+    <div class="db-legend">
+      <span><span class="db-swatch" style="background:#f59e0b"></span>Creadas</span>
+      <span><span class="db-swatch" style="background:#2bbf60"></span>Cerradas</span>
+      <span>Semanas de lunes a domingo; la primera y la última se recortan al periodo. A la derecha, el flujo neto.</span>
+    </div>
+  </article>
+
   <div class="db-secondary">
     <span>En espera:
       {% if waiting.tag_id %}<a href="{{ url_for('tag_detail', tag_id=waiting.tag_id) }}"><strong>{{ waiting.count }}</strong></a>{% else %}<strong>{{ waiting.count }}</strong>{% endif %}
@@ -405,6 +477,57 @@
     <span>Tareas archivadas: <a href="{{ url_for('archive_view') }}"><strong>{{ inventory.archived_tasks }}</strong></a></span>
     <span>Proyectos archivados: <a href="{{ url_for('projects', status='archived') }}"><strong>{{ inventory.archived_projects }}</strong></a></span>
   </div>
+
+  {# ---- Periódicas ---- #}
+  <h2 class="db-section-title">Periódicas</h2>
+  <section class="db-periodic-grid">
+    <article class="db-kpi {% if punctuality.cur.runs and punctuality.cur.rate < 50 %}warn{% endif %}">
+      <div class="db-kpi-bar" style="background:#a78bfa"></div>
+      <div>
+        <div class="db-kpi-label">Puntualidad ({{ period_days }}d)</div>
+        <div class="db-kpi-value">{% if punctuality.cur.runs %}{{ punctuality.cur.rate }}%{% else %}—{% endif %}</div>
+        <div class="db-kpi-meta">
+          {% if punctuality.cur.runs %}
+            {{ punctuality.cur.on_time }} de {{ punctuality.cur.runs }} ejecuciones a tiempo.
+            Retraso medio: {{ punctuality.cur.avg_delay }}d.
+            {% if punctuality.rate_delta is not none %}
+              <span class="{{ 'db-up' if punctuality.rate_delta >= 0 else 'db-down' }}">{{ '▲' if punctuality.rate_delta >= 0 else '▼' }} {{ punctuality.rate_delta|abs }} pts</span>
+              vs {{ period_days }}d anteriores ({{ punctuality.prev.rate }}%).
+            {% else %}
+              Sin datos del periodo anterior.
+            {% endif %}
+          {% else %}
+            Sin ejecuciones en el periodo.
+          {% endif %}
+        </div>
+      </div>
+    </article>
+    <article class="db-card">
+      <h2>Periódicas menos puntuales</h2>
+      {% if punctuality.tasks %}
+        <table class="db-table">
+          <thead>
+            <tr><th>Tarea</th><th>A tiempo</th><th>Retraso medio</th><th>Racha</th></tr>
+          </thead>
+          <tbody>
+            {% for t in punctuality.tasks %}
+              <tr>
+                <td><a href="{{ url_for('task_edit', task_id=t.task_id, next=url_for('dashboard', days=period_days)) }}">{{ t.title }}</a></td>
+                <td>{{ t.on_time }}/{{ t.runs }} ({{ t.rate }}%)</td>
+                <td>{{ t.avg_delay }}d</td>
+                <td>{{ t.streak }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <div class="db-legend">
+          <span>Una ejecución va a tiempo si se hace en su fecha prevista o antes. La racha cuenta las últimas ejecuciones seguidas a tiempo. Las ocurrencias saltadas no cuentan.</span>
+        </div>
+      {% else %}
+        <div class="muted">{% if punctuality.cur.runs %}Todas las periódicas del periodo se hicieron a tiempo.{% else %}Sin ejecuciones en el periodo.{% endif %}</div>
+      {% endif %}
+    </article>
+  </section>
 
   <section class="db-main">
     <article class="db-card">

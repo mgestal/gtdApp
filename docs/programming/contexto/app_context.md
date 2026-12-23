@@ -266,11 +266,13 @@ Los escriben triggers de BD (`migrations/0008_registro_eventos_tareas.py`), así
 | **En Seguimiento / Esperando** | `/tags/<id>` | Etiquetas de rol `following` / `waiting` |
 | **Kanban Global** | `/kanban` | Columnas + subcards (§8) |
 | **Calendario** | `/calendar` | Mensual/semanal/día con eventos Google |
-| **Dashboard** | `/dashboard` | Estado GTD, completadas, tendencia y enfoque (§4.3.1) |
+| **Dashboard** | `/dashboard` | Estado GTD, completadas, balance semanal, puntualidad de periódicas, tendencia y enfoque (§4.3.1) |
 
 #### 4.3.1 Dashboard (`gtd/views/dashboard.py`)
 - **Completadas = eventos de cierre** (`completion_events_sql()`): puntuales (`completed_at`) + una fila por ejecución en `recurring_task_runs` + `last_completed_at` de periódicas sin ninguna ejecución (histórico anterior a marzo 2026). El cierre final de una periódica con `max_occurrences` cuenta solo como ejecución.
 - KPI, gráfica, proyectos, etiquetas y enfoque salen de `aggregate_completions()` (pura, sin BD), así que cuadran entre sí y con `/dashboard/completed`.
+- **Balance semanal** (`weekly_balance()`, pura): puntuales creadas (`load_created_oneoff()` → `summarize_created()`, con desglose diario) frente a `daily_oneoff`; semanas lunes-domingo recortadas al periodo. Las sumas cuadran con la tasa de cierre.
+- **Puntualidad de periódicas** (`punctuality()`, pura, sobre `load_recurring_runs()`: todo `recurring_task_runs` de tareas no borradas): a tiempo si `DATE(executed_at) <= previous_due_date`; retraso = días de diferencia (0 si a tiempo). Periodo actual/anterior, variación en puntos, y tabla de tareas con algún retraso en el periodo (de menos a más puntual, máx. 10) con su racha sobre todo el histórico. Las saltadas no cuentan (no generan fila).
 - Tasa de cierre y tiempo medio hasta completar: solo puntuales. Edad media de pendientes: pendientes activas sin periódicas.
 - Pendientes activas / edad / trabajo con proyecto excluyen las carpetas de `NON_ACTIVE_PROJECT_FOLDER_ROLES` (`_active_scope_sql()`).
 

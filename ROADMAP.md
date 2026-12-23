@@ -24,7 +24,7 @@
 
 ### 3. Métricas con los datos actuales
 
-![Status: discovery](https://img.shields.io/badge/status-discovery-lightgrey) ![Confidence: high](https://img.shields.io/badge/confidence-high-brightgreen)
+![Status: done](https://img.shields.io/badge/status-done-brightgreen) ![Confidence: high](https://img.shields.io/badge/confidence-high-brightgreen)
 
 - Capacidad: en el dashboard, puntualidad y rachas de las periódicas (`executed_at` frente a `previous_due_date`) y balance semanal de tareas creadas frente a eventos de cierre.
 - Medida de éxito: las dos métricas cuadran con `/dashboard/completed` y tienen tests sin BD.

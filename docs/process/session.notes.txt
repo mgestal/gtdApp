@@ -5,8 +5,9 @@ Lee las reglas en el Playbook, sección «Registros de sesión»: process.playbo
 
 NEXT
 ----
-- Decidir si se hace commit de task_events (ROADMAP Ahora 2).
-- Siguiente objetivo: métricas con los datos actuales (Ahora 3); las de flujo necesitan unas semanas de historial.
+- Decidir si se hace commit de las métricas de puntualidad y balance (ROADMAP Ahora 3).
+- Las métricas de flujo (task_events) necesitan unas semanas de historial.
+- Propuesto y sin aceptar: bloque «Historial» en Editar tarea con los task_events.
 
 BLOCK
 -----
@@ -14,6 +15,7 @@ BLOCK
 
 LAST
 ----
+- 2026-12-24: dashboard con puntualidad de periódicas (sección «Periódicas») y balance semanal de puntuales (F0005).
 - 2026-12-24: task_events con triggers (migración 0008 aplicada; copia backups/gtd_backup_20261224_000608.sql; prueba con ROLLBACK correcta).
 - 2026-12-23: festivos en «cada laboral» (Nager.Date ES/ES-GA + manuales), primera ocurrencia, marca «festivo», panel Admin y caché desde el cron. ROADMAP ampliado con métricas y fuentes abiertas.
 - 2026-12-20: I0002-I0005 corregidos y publicados (commit c2c3bfb).

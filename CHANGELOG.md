@@ -14,6 +14,8 @@ El proyecto aún no publica versiones numeradas. Las entradas se agrupan por fec
 - Festivos: `cada laboral` salta los festivos nacionales y autonómicos (Nager.Date) y los propios; panel **Admin → 🎉 Festivos** y marca «festivo» en las tareas que vencen en uno.
 - `cada laboral` sin fecha empieza el primer día laborable desde hoy.
 - Historial de tareas (`task_events`): altas, movimientos, cambios de fecha, completar/reabrir y ejecuciones de periódicas, registrados por la BD desde el 2026-12-24. Base de las próximas métricas de flujo.
+- Dashboard: sección **Periódicas** con la puntualidad del periodo (ejecuciones a tiempo, retraso medio y variación en puntos) y las periódicas menos puntuales con su racha.
+- Dashboard: **balance semanal** de tareas puntuales creadas frente a cerradas, junto a la tasa de cierre.
 
 ### Cambiado
 

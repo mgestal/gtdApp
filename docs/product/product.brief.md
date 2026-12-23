@@ -66,5 +66,6 @@ El comportamiento se especifica como Escenarios en las [Features](features/). Lo
 - [F0002 Procesar Inbox](features/F0002.procesar-inbox.feature)
 - [F0003 Tareas periódicas](features/F0003.tareas-periodicas.feature)
 - [F0004 Festivos](features/F0004.festivos.feature)
+- [F0005 Puntualidad y balance semanal](features/F0005.metricas-dashboard.feature)
 
 Usa la [plantilla de Feature](features/id.slug.feature) para una Feature nueva.

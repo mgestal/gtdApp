@@ -149,6 +149,99 @@ class TrendChartTests(unittest.TestCase):
         self.assertEqual(len(chart["avg_polyline"].split()), 7)
 
 
+class PunctualityTests(unittest.TestCase):
+    """Puntualidad de las periódicas: ejecución a tiempo si DATE(executed_at) <= previous_due_date."""
+
+    @staticmethod
+    def rr(task_id, executed, due, title=None):
+        return {"task_id": task_id, "title": title or f"T{task_id}",
+                "executed_at": executed, "previous_due_date": due}
+
+    def test_period_rate_and_average_delay(self):
+        runs = [
+            self.rr(1, datetime(2026, 11, 25, 9), date(2026, 11, 25)),   # a tiempo
+            self.rr(1, datetime(2026, 11, 24, 23), date(2026, 11, 25)),  # adelantada: a tiempo
+            self.rr(2, datetime(2026, 11, 23, 8), date(2026, 11, 20)),   # 3 días tarde
+            self.rr(2, datetime(2026, 11, 20, 8), date(2026, 11, 19)),   # 1 día tarde
+        ]
+        p = d.punctuality(runs, TODAY, 7)
+        self.assertEqual(p["cur"], {"runs": 4, "on_time": 2, "rate": 50, "avg_delay": 1.0})
+
+    def test_delta_in_points_against_previous_period(self):
+        runs = [
+            self.rr(1, datetime(2026, 11, 25, 9), date(2026, 11, 25)),
+            self.rr(1, datetime(2026, 11, 17, 9), date(2026, 11, 16)),  # periodo anterior, tarde
+            self.rr(1, datetime(2026, 11, 16, 9), date(2026, 11, 16)),  # periodo anterior, a tiempo
+        ]
+        p = d.punctuality(runs, TODAY, 7)
+        self.assertEqual(p["prev"]["rate"], 50)
+        self.assertEqual(p["rate_delta"], 50)
+
+    def test_without_previous_runs_there_is_no_delta(self):
+        p = d.punctuality([self.rr(1, datetime(2026, 11, 25, 9), date(2026, 11, 25))], TODAY, 7)
+        self.assertIsNone(p["rate_delta"])
+        self.assertEqual(d.punctuality([], TODAY, 7)["cur"], {"runs": 0, "on_time": 0, "rate": 0, "avg_delay": 0.0})
+
+    def test_runs_outside_both_periods_are_ignored_for_rate(self):
+        p = d.punctuality([self.rr(1, datetime(2026, 10, 1, 9), date(2026, 9, 1))], TODAY, 7)
+        self.assertEqual(p["cur"]["runs"], 0)
+        self.assertEqual(p["prev"]["runs"], 0)
+
+    def test_streak_counts_consecutive_on_time_runs_from_latest(self):
+        runs = [
+            self.rr(1, datetime(2026, 11, 25, 9), date(2026, 11, 25)),
+            self.rr(1, datetime(2026, 11, 24, 9), date(2026, 11, 24)),
+            self.rr(1, datetime(2026, 11, 23, 9), date(2026, 11, 21)),  # tarde: corta la racha
+            self.rr(1, datetime(2026, 10, 1, 9), date(2026, 10, 1)),    # fuera del periodo, no cuenta
+        ]
+        rows = d.punctuality(runs, TODAY, 7)["tasks"]
+        self.assertEqual(rows[0]["streak"], 2)
+
+    def test_task_table_lists_least_punctual_first_and_skips_fully_punctual(self):
+        runs = [
+            self.rr(1, datetime(2026, 11, 25, 9), date(2026, 11, 25), "Siempre"),
+            self.rr(2, datetime(2026, 11, 25, 9), date(2026, 11, 24), "A veces"),
+            self.rr(2, datetime(2026, 11, 23, 9), date(2026, 11, 23), "A veces"),
+            self.rr(3, datetime(2026, 11, 25, 9), date(2026, 11, 20), "Nunca"),
+        ]
+        rows = d.punctuality(runs, TODAY, 7)["tasks"]
+        self.assertEqual([r["title"] for r in rows], ["Nunca", "A veces"])
+        self.assertEqual(rows[0], {"task_id": 3, "title": "Nunca", "runs": 1, "on_time": 0,
+                                   "rate": 0, "avg_delay": 5.0, "streak": 0})
+        self.assertEqual(rows[1]["rate"], 50)
+
+    def test_task_table_is_limited(self):
+        runs = [self.rr(i, datetime(2026, 11, 25, 9), date(2026, 11, 24)) for i in range(1, 15)]
+        self.assertEqual(len(d.punctuality(runs, TODAY, 7, limit=10)["tasks"]), 10)
+
+
+class WeeklyBalanceTests(unittest.TestCase):
+    def test_created_rows_split_in_current_and_previous_period(self):
+        rows = [{"d": date(2026, 11, 25), "c": 2}, {"d": date(2026, 11, 19), "c": 3},
+                {"d": date(2026, 11, 18), "c": 1}]
+        created = d.summarize_created(rows, TODAY, 7)
+        self.assertEqual(created["cur"], 5)   # periodo 19/11–25/11
+        self.assertEqual(created["prev"], 1)
+        self.assertEqual(created["daily"], {date(2026, 11, 25): 2, date(2026, 11, 19): 3})
+
+    def test_weeks_start_on_monday_and_are_clipped_to_the_period(self):
+        created = Counter({date(2026, 11, 19): 3, date(2026, 11, 25): 2})
+        closed = Counter({date(2026, 11, 22): 1, date(2026, 11, 23): 4})
+        weeks = d.weekly_balance(created, closed, date(2026, 11, 19), TODAY)
+        self.assertEqual([(w["start"], w["end"]) for w in weeks],
+                         [(date(2026, 11, 19), date(2026, 11, 22)), (date(2026, 11, 23), TODAY)])
+        self.assertEqual([(w["created"], w["closed"], w["net"]) for w in weeks], [(3, 1, 2), (2, 4, -2)])
+
+    def test_sums_match_period_totals_and_bars_are_scaled(self):
+        created = Counter({TODAY - timedelta(days=i): 1 for i in range(30)})
+        closed = Counter({TODAY: 6})
+        weeks = d.weekly_balance(created, closed, TODAY - timedelta(days=29), TODAY)
+        self.assertEqual(sum(w["created"] for w in weeks), 30)
+        self.assertEqual(sum(w["closed"] for w in weeks), 6)
+        self.assertEqual(len(weeks), 5)
+        self.assertEqual(max(max(w["created_pct"], w["closed_pct"]) for w in weeks), 100.0)
+
+
 class DashboardRouteTests(unittest.TestCase):
     def test_context_is_consistent(self):
         events = [ev(1, datetime(2026, 11, 25, 8), recurring=True, project_id=7, project_name="Casa"),
@@ -157,7 +250,11 @@ class DashboardRouteTests(unittest.TestCase):
             "_today_madrid": lambda: TODAY,
             "load_completion_events": lambda start, today: events,
             "load_tags_map": lambda ids: {1: [{"id": 3, "name": "rutina"}]},
-            "load_created_oneoff": lambda today, days: {"cur": 4, "prev": 2},
+            "load_created_oneoff": lambda today, days: {"cur": 4, "prev": 2, "daily": Counter({TODAY: 4})},
+            "load_recurring_runs": lambda: [
+                {"task_id": 1, "title": "Regar", "executed_at": datetime(2026, 11, 25, 8),
+                 "previous_due_date": date(2026, 11, 24)},
+            ],
             "load_backlog": lambda today: {"inbox": 0},
             "load_inventory": lambda: {},
             "load_habits_today": lambda today: {},
@@ -174,6 +271,10 @@ class DashboardRouteTests(unittest.TestCase):
         self.assertEqual(ctx["close_rate"], 25)  # 1 puntual cerrada / 4 creadas
         self.assertEqual(ctx["net_flow"], 3)
         self.assertEqual(ctx["top_tags"], [{"id": 3, "name": "rutina", "c": 1}])
+        self.assertEqual(ctx["punctuality"]["cur"]["runs"], 1)
+        self.assertEqual(ctx["punctuality"]["tasks"][0]["title"], "Regar")
+        self.assertEqual(sum(w["created"] for w in ctx["weekly_balance"]), 4)
+        self.assertEqual(sum(w["closed"] for w in ctx["weekly_balance"]), 1)
 
     def test_completed_list_pager_keeps_days(self):
         with application.app.test_request_context("/dashboard/completed?period=days&days=90"), \

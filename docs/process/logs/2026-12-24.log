@@ -4,3 +4,8 @@
 00:07 INFO  Prueba real en transacción con ROLLBACK: created, moved, due_changed x2, completed, reopened, run; un cambio de título no genera evento; 0 filas tras ROLLBACK.
 00:10 INFO  sql/esquema.sql: tabla task_events, triggers (DELIMITER ;;) y versión 0008.
 00:10 INFO  Suite completa: 355 tests Python OK (18 omitidos) y tests JS OK.
+00:40 INFO  Métricas (ROADMAP Ahora 3): alcance acordado = puntualidad solo con ejecuciones, en el dashboard; balance semanal solo de puntuales.
+00:41 INFO  tests/test_dashboard.py: PunctualityTests y WeeklyBalanceTests en rojo; ruta del dashboard ampliada.
+00:50 INFO  gtd/views/dashboard.py: punctuality(), summarize_created(), weekly_balance(), load_recurring_runs(); load_created_oneoff() devuelve también el desglose diario.
+00:55 INFO  Plantilla: tarjeta «Balance semanal de puntuales» y sección «Periódicas» (KPI + tabla). Render real de /dashboard?days=7|30|90 con escrituras bloqueadas: OK (puntualidad 46%/44%/46%).
+00:58 INFO  Suite completa: 365 tests Python OK (18 omitidos) y tests JS OK.

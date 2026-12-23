@@ -193,6 +193,102 @@ def aggregate_completions(events: Iterable[Dict[str, Any]], today: date, period_
     return out
 
 
+def _punctuality_block(delays: List[int]) -> Dict[str, Any]:
+    on_time = sum(1 for x in delays if x == 0)
+    return {
+        "runs": len(delays),
+        "on_time": on_time,
+        "rate": pct(on_time, len(delays)),
+        "avg_delay": round(sum(delays) / len(delays), 1) if delays else 0.0,
+    }
+
+
+def punctuality(runs: Iterable[Dict[str, Any]], today: date, period_days: int, limit: int = 10) -> Dict[str, Any]:
+    """Puntualidad de las periódicas a partir de sus ejecuciones (sin BD).
+
+    Una ejecución va a tiempo si su día es <= ``previous_due_date``; el retraso es
+    la diferencia en días (0 si va a tiempo). Las ocurrencias saltadas no cuentan.
+    La racha de cada tarea son sus ejecuciones a tiempo consecutivas, desde la más
+    reciente hacia atrás y en todo el histórico. La tabla lista las tareas con
+    alguna ejecución tarde en el periodo, de menos a más puntual.
+    """
+    w = period_windows(today, period_days)
+    period_start, prev_start = w["period_start"], w["prev_start"]
+    cur: List[int] = []
+    prev: List[int] = []
+    per_task: Dict[int, Dict[str, Any]] = {}
+
+    for r in runs:
+        done, due = _as_date(r.get("executed_at")), _as_date(r.get("previous_due_date"))
+        if done is None or due is None or done > today:
+            continue
+        delay = max(0, (done - due).days)
+        task = per_task.setdefault(int(r["task_id"]), {"title": r.get("title") or "", "history": [], "period": []})
+        task["history"].append((r["executed_at"], delay))
+        if done >= period_start:
+            cur.append(delay)
+            task["period"].append(delay)
+        elif done >= prev_start:
+            prev.append(delay)
+
+    rows = []
+    for task_id, task in per_task.items():
+        block = _punctuality_block(task["period"])
+        if not block["runs"] or block["on_time"] == block["runs"]:
+            continue
+        streak = 0
+        for _, delay in sorted(task["history"], key=lambda h: h[0], reverse=True):
+            if delay:
+                break
+            streak += 1
+        rows.append({"task_id": task_id, "title": task["title"], **block, "streak": streak})
+    rows.sort(key=lambda r: (r["rate"], -r["avg_delay"], r["title"].lower()))
+
+    cur_block, prev_block = _punctuality_block(cur), _punctuality_block(prev)
+    return {
+        "cur": cur_block,
+        "prev": prev_block,
+        "rate_delta": cur_block["rate"] - prev_block["rate"] if prev_block["runs"] else None,
+        "tasks": rows[:limit],
+    }
+
+
+def summarize_created(rows: Iterable[Dict[str, Any]], today: date, period_days: int) -> Dict[str, Any]:
+    """Altas diarias (``d``, ``c``) → totales del periodo actual/anterior y desglose diario del actual."""
+    w = period_windows(today, period_days)
+    out: Dict[str, Any] = {"cur": 0, "prev": 0, "daily": Counter()}
+    for r in rows:
+        day, c = _as_date(r.get("d")), int(r.get("c") or 0)
+        if day is None or day > today:
+            continue
+        if day >= w["period_start"]:
+            out["cur"] += c
+            out["daily"][day] += c
+        elif day >= w["prev_start"]:
+            out["prev"] += c
+    return out
+
+
+def weekly_balance(created_daily: Dict[date, int], closed_daily: Dict[date, int],
+                   period_start: date, today: date) -> List[Dict[str, Any]]:
+    """Creadas frente a cerradas por semana (lunes a domingo, recortada al periodo)."""
+    weeks = []
+    start = period_start
+    while start <= today:
+        end = min(start + timedelta(days=6 - start.weekday()), today)
+        days = [start + timedelta(days=i) for i in range((end - start).days + 1)]
+        created = sum(created_daily.get(x, 0) for x in days)
+        closed = sum(closed_daily.get(x, 0) for x in days)
+        weeks.append({"start": start, "end": end, "label": start.strftime("%d/%m"),
+                      "created": created, "closed": closed, "net": created - closed})
+        start = end + timedelta(days=1)
+    vmax = max([max(w["created"], w["closed"]) for w in weeks] + [1])
+    for w in weeks:
+        w["created_pct"] = round(w["created"] * 100 / vmax, 1)
+        w["closed_pct"] = round(w["closed"] * 100 / vmax, 1)
+    return weeks
+
+
 def top_tags(task_ids: List[int], tags_map: Dict[int, List[Dict[str, Any]]], limit: int = 10) -> List[Dict[str, Any]]:
     """Etiquetas más frecuentes en los cierres (una tarea periódica cuenta cada ejecución)."""
     counts: Counter = Counter()
@@ -352,23 +448,31 @@ def load_inventory() -> Dict[str, int]:
     return {k: int(row.get(k) or 0) for k in ("trash_tasks", "archived_tasks", "archived_projects", "active_projects")}
 
 
-def load_created_oneoff(today: date, period_days: int) -> Dict[str, int]:
-    """Tareas puntuales (nunca periódicas) creadas en el periodo actual y en el anterior."""
+def load_created_oneoff(today: date, period_days: int) -> Dict[str, Any]:
+    """Tareas puntuales (nunca periódicas) creadas en el periodo actual y en el anterior.
+
+    Devuelve ``cur``, ``prev`` y ``daily`` (altas por día del periodo actual).
+    """
     w = period_windows(today, period_days)
-    row = q1(
-        "SELECT "
-        "SUM(CASE WHEN t.created_at >= %s THEN 1 ELSE 0 END) AS cur, "
-        "SUM(CASE WHEN t.created_at < %s THEN 1 ELSE 0 END) AS prev "
+    rows = q(
+        "SELECT DATE(t.created_at) AS d, COUNT(*) AS c "
         "FROM tasks t "
         "WHERE t.deleted_at IS NULL AND t.created_at >= %s AND t.created_at < %s "
         f"AND NOT {_RECURRING_SQL} "
-        "AND NOT EXISTS (SELECT 1 FROM recurring_task_runs rx WHERE rx.task_id=t.id)",
-        (
-            _day_start(w["period_start"]), _day_start(w["period_start"]),
-            _day_start(w["prev_start"]), _day_start(today + timedelta(days=1)),
-        ),
-    ) or {}
-    return {"cur": int(row.get("cur") or 0), "prev": int(row.get("prev") or 0)}
+        "AND NOT EXISTS (SELECT 1 FROM recurring_task_runs rx WHERE rx.task_id=t.id) "
+        "GROUP BY DATE(t.created_at)",
+        (_day_start(w["prev_start"]), _day_start(today + timedelta(days=1))),
+    ) or []
+    return summarize_created(rows, today, period_days)
+
+
+def load_recurring_runs() -> List[Dict[str, Any]]:
+    """Ejecuciones de periódicas no borradas (todo el histórico: la racha lo necesita)."""
+    return q(
+        "SELECT rr.task_id, t.title, rr.executed_at, rr.previous_due_date "
+        "FROM recurring_task_runs rr JOIN tasks t ON t.id=rr.task_id "
+        "WHERE t.deleted_at IS NULL AND rr.previous_due_date IS NOT NULL"
+    ) or []
 
 
 def load_habits_today(today: date) -> Dict[str, int]:
@@ -441,6 +545,7 @@ def dashboard():
     created = load_created_oneoff(today, period_days)
     close_rate = pct(comp["period_oneoff"], created["cur"])
     net_flow = created["cur"] - comp["period_oneoff"]
+    balance = weekly_balance(created["daily"], comp["daily_oneoff"], w["period_start"], today)
 
     weekday_max = max(comp["weekday"] + [1])
     weekday_rows = [
@@ -461,6 +566,8 @@ def dashboard():
         close_rate=close_rate,
         net_flow=net_flow,
         created_period=created["cur"],
+        weekly_balance=balance,
+        punctuality=punctuality(load_recurring_runs(), today, period_days),
         chart=chart,
         weekday_rows=weekday_rows,
         project_max=max([p["c"] for p in comp["top_projects"]] + [1]),

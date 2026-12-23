@@ -440,6 +440,25 @@
     </div>
     </div>
 
+  <div class="card" id="historial" style="margin-top:14px;">
+    <details>
+      <summary class="card-title">🕘 Historial{% if history %} ({{ history|length }}){% endif %}</summary>
+      {% if history %}
+        <ul style="list-style:none; margin:10px 0 0; padding:0;">
+          {% for h in history %}
+            <li style="display:flex; gap:12px; padding:5px 0; border-bottom:1px solid var(--border);">
+              <span class="muted" style="flex:0 0 8.5em; white-space:nowrap;">{{ h.at.strftime('%d-%m-%Y %H:%M') }}</span>
+              <span>{{ h.text }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="muted" style="margin-top:10px;">Sin cambios registrados.</div>
+      {% endif %}
+      <div class="hint" style="margin-top:8px;">Se registran altas, movimientos, cambios de fecha, completar, reabrir y ejecuciones de periódicas desde el 24-12-2026. Los cambios de título, notas o etiquetas no se guardan.</div>
+    </details>
+  </div>
+
   <script>
     (function () {
       const preset = document.getElementById('recPresetEdit');

@@ -38,6 +38,7 @@ from gtd.calendar_sync import _mark_task_calendar_dirty
 from gtd.common import next_project_task_sort_order
 from gtd.tasks_ops import complete_nonrecurring_task
 from gtd.context import inject_sidebar_counts
+from gtd.task_history import load_task_history
 from gtd.roles import role_tag
 from gtd.views.inbox import _convert_inbox_task_to_project
 
@@ -573,6 +574,7 @@ def task_edit(task_id: int):
         next_url=next_url,
         reminders=reminder_rows,
         reminders_paused=reminders_paused,
+        history=load_task_history(task_id),
     )
 
 

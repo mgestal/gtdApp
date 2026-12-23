@@ -223,7 +223,8 @@ Los escriben triggers de BD (`migrations/0008_registro_eventos_tareas.py`), así
 | `completed` / `reopened` | `completed_at` pasa de NULL a valor / al revés | — → `completed_at` / `completed_at` → — |
 | `run` | INSERT en `recurring_task_runs` | `previous_due_date` → `next_due_date` |
 
-- Completar una periódica no cambia `due_date`: genera `run`, no `due_changed`. Deshacer la última ejecución no genera evento.
+- Completar una periódica genera `run` y, como `complete_recurring_task_run()` mueve `due_date` a la siguiente, también `due_changed` (y `completed` en la última repetición). Deshacer la última ejecución no genera evento.
+- **Bloque «Historial» de Editar tarea** (`gtd/task_history.py`): `load_task_history()` lee los 100 últimos eventos y resuelve los nombres de proyectos y carpetas; `describe_events()` (pura) los pasa a texto y pliega en el `run` el `due_changed` (misma fecha nueva) y el `completed` final que lo acompañan (±1 min).
 - Las acciones de las claves foráneas (SET NULL al borrar un proyecto o carpeta) **no disparan triggers**: esas tareas pasan al Inbox sin `moved`.
 - Los eventos se borran con su tarea (ON DELETE CASCADE). El historial empieza el 2026-12-24.
 - Un trigger con una columna errónea no falla al crearse sino en cada escritura: `tests/test_task_events.py` comprueba que solo usan columnas de `sql/esquema.sql`. Para cambiarlos, migración nueva con `DROP TRIGGER IF EXISTS` + `CREATE TRIGGER` y copiarlos a `esquema.sql`.

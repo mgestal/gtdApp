@@ -20,6 +20,7 @@ Módulos por capas (cada uno solo importa de los anteriores):
 - ``gtd.common``: Consultas compartidas por varias vistas: árbol de carpetas, etiquetas por tarea, subtareas, permisos admin.
 - ``gtd.backups``: Copias de seguridad: listado, mysqldump y restauración.
 - ``gtd.tasks_ops``: Operaciones sobre tareas reutilizadas por varias rutas (completar, etc.).
+- ``gtd.task_history``: Historial legible de una tarea a partir de ``task_events`` (Editar tarea).
 - ``gtd.context``: Context processors de plantillas (contadores y barra lateral).
 - ``gtd.hooks``: Login (auth.py), before_request (config + migraciones + autosync Calendar), PWA y errores.
 

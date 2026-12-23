@@ -9,3 +9,7 @@
 00:50 INFO  gtd/views/dashboard.py: punctuality(), summarize_created(), weekly_balance(), load_recurring_runs(); load_created_oneoff() devuelve también el desglose diario.
 00:55 INFO  Plantilla: tarjeta «Balance semanal de puntuales» y sección «Periódicas» (KPI + tabla). Render real de /dashboard?days=7|30|90 con escrituras bloqueadas: OK (puntualidad 46%/44%/46%).
 00:58 INFO  Suite completa: 365 tests Python OK (18 omitidos) y tests JS OK.
+01:05 INFO  Commit 54f57e9 (puntualidad y balance) publicado.
+01:10 INFO  Bloque «Historial» en Editar tarea: tests/test_task_history.py en rojo; gtd/task_history.py (describe_events pura + load_task_history).
+01:12 WARN  El contexto decía que completar una periódica no genera due_changed; sí lo genera (complete_recurring_task_run mueve due_date). Contexto corregido; el historial lo pliega en el run.
+01:15 INFO  Render real de Editar tarea con escrituras bloqueadas: OK (task_events aún vacío). Suite completa: 377 tests Python OK (18 omitidos) y tests JS OK.

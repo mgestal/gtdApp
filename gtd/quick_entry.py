@@ -253,8 +253,13 @@ def parse_due_token(token: str) -> date:
     if m:
         day = int(m.group(1))
         month = int(m.group(3))
-        year = int(m.group(4)) if m.group(4) else today.year
-        return datetime.strptime(f"{day:02d}-{month:02d}-{year}", "%d-%m-%Y").date()
+        if m.group(4):
+            return datetime.strptime(f"{day:02d}-{month:02d}-{m.group(4)}", "%d-%m-%Y").date()
+        # Sin año: la próxima vez que llega ese día (si ya pasó este año, el siguiente).
+        due = datetime.strptime(f"{day:02d}-{month:02d}-{today.year}", "%d-%m-%Y").date()
+        if due < today:
+            due = datetime.strptime(f"{day:02d}-{month:02d}-{today.year + 1}", "%d-%m-%Y").date()
+        return due
 
     raise ValueError(f"Fecha inválida: {token}")
 

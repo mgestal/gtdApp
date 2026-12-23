@@ -373,7 +373,7 @@ Tarea @etiqueta1 @etiqueta2 #proyecto f:carpeta *fecha >inicio h:HH:MM ^priorida
 | `*hoy` / `*mañana` | | Hoy / mañana |
 | `*lunes`..`*domingo` | `*miércoles` | Próximo día de semana (futuro estricto) |
 | `*+N` | `*+3` | Dentro de N días |
-| `*dd-mm` / `*dd-mm-aaaa` | `*25-12`, `*25-12-2025` | Fecha (año actual si se omite) |
+| `*dd-mm` / `*dd-mm-aaaa` | `*25-12`, `*25-12-2025` | Fecha; sin año, la próxima vez que llega ese día (si ya pasó este año, el siguiente) |
 | `>fecha` | `>+7`, `>lunes`, `>25-12` | Fecha de inicio (mismos formatos que `*`; `extract_start_date_from_quick`) |
 | `HH:MM` / `h:HH:MM` | `9:15`, `h:9:15` | Hora |
 | `^alta\|media\|baja` | `^alta` | Prioridad |

@@ -5,7 +5,7 @@ Lee las reglas en el Playbook, sección «Registros de sesión»: process.playbo
 
 NEXT
 ----
-- Decidir si se hace commit del bloque «Historial» de Editar tarea.
+- Decidir si se hace commit de la corrección de fechas sin año.
 - Las métricas de flujo (task_events) necesitan unas semanas de historial.
 
 BLOCK
@@ -14,6 +14,7 @@ BLOCK
 
 LAST
 ----
+- 2026-12-24: fechas sin año ya pasadas → año siguiente (parse_due_token).
 - 2026-12-24: bloque «Historial» en Editar tarea (gtd/task_history.py).
 - 2026-12-24: dashboard con puntualidad de periódicas (sección «Periódicas») y balance semanal de puntuales (F0005).
 - 2026-12-24: task_events con triggers (migración 0008 aplicada; copia backups/gtd_backup_20261224_000608.sql; prueba con ROLLBACK correcta).

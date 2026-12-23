@@ -29,6 +29,10 @@ El proyecto aún no publica versiones numeradas. Las entradas se agrupan por fec
 
 - Columnas sin uso `tasks.board_col` y `tasks.board_order` (migración 0007).
 
+### Corregido
+
+- Una fecha sin año (`08-01`, `*08/01`) que ya pasó este año se asigna al año siguiente, no al actual. Afecta a la entrada rápida, Editar tarea, la fecha de inicio y las subtareas.
+
 ## 2026-12-15
 
 ### Añadido

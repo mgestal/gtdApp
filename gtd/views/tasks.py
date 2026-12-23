@@ -12,6 +12,7 @@ from subtasks import parse_subtask_lines
 
 from gtd.config import load_config
 from gtd.utils import _add_months, _today_madrid, coerce_priority, normalize_name, safe_next_url
+from gtd.holidays import is_holiday
 from gtd.core import app
 from gtd.db import commit, exec_sql, q, q1, rollback
 from gtd.lookups import find_folder_by_name, find_project_by_name_active, get_or_create_tag
@@ -418,7 +419,7 @@ def task_edit(task_id: int):
         elif detected_due_date:
             due_date = detected_due_date
         else:
-            due_date = first_occurrence_date(recurrence, _today_madrid())
+            due_date = first_occurrence_date(recurrence, _today_madrid(), is_holiday)
 
         if due_time_raw:
             try:

@@ -25,7 +25,7 @@ Visión general de GTD App para que un LLM entienda su estructura, reglas de neg
 9. **Fechas de tareas**: usar la fecha efectiva (`recurring_effective_due_sql()`) al comparar con hoy, no `due_date` a secas. Hoy = `_today_madrid()`.
 10. **Capas**: un módulo de `gtd/` solo importa de los anteriores (orden en `gtd/__init__.py`); las vistas no se importan entre sí.
 11. **Subtareas**: no redefinir `toggleSubtasks` en plantillas (vive en `static/subtasks_toggle.js`).
-12. **Filas de tareas**: junto al título, `{{ reminder_badge(t.id) }}{{ start_badge(t.id) }}` (lo comprueba `tests/test_start_date.py`).
+12. **Filas de tareas**: junto al título, `{{ reminder_badge(t.id) }}{{ start_badge(t.id) }}{{ holiday_badge(t.id) }}` (lo comprueba `tests/test_start_date.py`).
 13. **Tests con `test_client`**: parchear `ensure_schema_updates` y `maybe_run_calendar_autosync` (y `q`/`q1`); si no, el `before_request` intenta migrar la BD real.
 
 ---
@@ -72,6 +72,7 @@ Visión general de GTD App para que un LLM entienda su estructura, reglas de neg
 ├── wsgi.py                     # Entrada mod_wsgi (`touch wsgi.py` recarga la app)
 ├── gtd/                        # Código de la app, por capas:
 │   ├── config.py               #   config.json, DEFAULT_CONFIG, cfg_int/cfg_bool, BASE_DIR
+│   ├── holidays.py             #   festivos: caché de Nager.Date + fechas manuales (sin BD)
 │   ├── utils.py                #   utilidades puras (fechas, paginación, safe_next_url, normalize_*, format_hhmm, nth_weekday_of_month)
 │   ├── ics.py                  #   feed iCalendar (build_ics), sin BD
 │   ├── core.py                 #   objeto Flask `app` + filtro Jinja linkify_title
@@ -97,7 +98,7 @@ Visión general de GTD App para que un LLM entienda su estructura, reglas de neg
 ├── auth.py                     # Login contraseña + TOTP (before_request global)
 ├── manage_auth.py              # CLI: setup/password/totp/enable/disable/unlock del login
 ├── reminders.py                # Recordatorios de tareas (esquema + worker de envío)
-├── send_reminders.py           # Cron cada 15 min: recordatorios + avisos por etiqueta
+├── send_reminders.py           # Cron cada 15 min: recordatorios + avisos por etiqueta + caché de festivos
 ├── browser_push.py             # Web Push (VAPID, suscripciones, envíos)
 ├── calendar_import.py          # Sincronización con Google Calendar
 ├── gmail_import.py             # Importación desde Gmail
@@ -216,6 +217,7 @@ Se aplican las pendientes en la primera petición de cada proceso (con `GET_LOCK
 
 - **Creación rápida** (`/tasks/create`, `/tasks/quick_add`) con el parser de entrada rápida (sintaxis en §6).
 - **Edición completa** (`/tasks/<id>/edit`). El título admite los mismos tokens que la entrada rápida (recurrencia, `>inicio`, `*fecha`, hora, etiquetas…); los campos del formulario prevalecen.
+- **Festivos** (`gtd/holidays.py`): nacionales y autonómicos de Nager.Date (país y comunidad en `app.holidays`, por defecto `ES`/`ES-GA`) más fechas manuales (`app.holidays.extra`). `is_holiday()`/`holiday_name()`/`holidays_between()` **solo leen la caché** `instance/holidays.json` (nunca la red); la descargan `refresh_holidays()` (Admin → Festivos) y `ensure_cached([año, año+1])` (`send_reminders.py`, cron). Escritura atómica (la escriben www-data y el cron). `holiday_badge(task_id)` (`inject_common`, perezoso) pinta `.task-holiday-badge` «festivo» si la fecha efectiva de una tarea abierta es un festivo del próximo año.
 - **Fecha de inicio** (`start_date`): token `>fecha` o campo en Editar tarea. `start_badge(task_id)` (`inject_common`, junto a `reminder_badge` en todas las filas) pinta `.task-start-badge` «empieza el dd-mm» si la tarea abierta empieza después de hoy; la consulta es perezosa (solo si la página pinta tareas). La fila más interna (`tr`, `li`, `.kanban-card`) que la contiene se atenúa por CSS (`:has`). No filtra ninguna vista ni afecta a contadores ni a periódicas.
 - **Subtareas**: `subtasks.py`, ver [subtareas.md](subtareas.md).
 - **Periódicas**: RRULE + historial (`gtd/recurrence.py`, `gtd/views/periodic.py`, `/periodic/history`, deshacer la última ejecución).
@@ -294,7 +296,7 @@ Recordatorios por tarea, Web Push con caducidad por dispositivo, avisos automát
 - **Paneles reordenables** (`ADMIN_PANEL_KEYS`, orden en `admin.panel_order`).
 - **Inicializar sistema GTD**: crea etiquetas/carpetas base de los roles (`ensure_review_defaults()`).
 - **Etiquetas GTD** / **Carpetas GTD** (`save_gtd_roles` con `kind`=`tags`|`folders`).
-- **Tokens API**, **Kanban** (columnas + subcards), **Paginación** por vista, **NextAction** (auto-promoción), **Revisión** (días de estancamiento), **Notificaciones**, **Backup/Restore** (SQL + JSON), **Ejecutar SQL** (`/executeSQL`), **Documentación del proyecto** (panel `docs` → `/admin/docs`, `gtd/views/project_docs.py`: convierte el Markdown de los documentos AIDD con `markdown` y dibuja Mermaid desde jsDelivr).
+- **Tokens API**, **Kanban** (columnas + subcards), **Paginación** por vista, **NextAction** (auto-promoción), **Revisión** (días de estancamiento), **Notificaciones**, **Backup/Restore** (SQL + JSON), **Ejecutar SQL** (`/executeSQL`), **Festivos** (panel `holidays` → `POST /admin/holidays`, `action`=save|refresh), **Documentación del proyecto** (panel `docs` → `/admin/docs`, `gtd/views/project_docs.py`: convierte el Markdown de los documentos AIDD con `markdown` y dibuja Mermaid desde jsDelivr).
 
 ### 4.8 Procesar Inbox
 Una tarea cada vez con destino (carpeta/proyecto, creable al vuelo), fecha y acciones con atajos: `h` hecho · `n` NextAction · `d` delegar · `p` programar · `m` mover · `a` Sometime · `j` proyecto · `b` papelera · `s` saltar. Detalle en [procesar_inbox.md](procesar_inbox.md).
@@ -321,7 +323,7 @@ Lista completa y actualizada: `grep -rn "@app.route" gtd/views/ subtasks.py`. Re
 | `review.py` | `/review` · `/review/filtros` (guía con filtros recomendados, `templates/review_filters.html`) · `POST /review/blocks/<clave>` · `POST /review/finish` |
 | `dashboard.py` | `/dashboard` (`?days=7\|30\|90`) · `/dashboard/completed` (`?period=today\|week\|month\|days&days=N`) · `/dashboard/pending-active` · `/dashboard/overdue` |
 | `notifications.py` | `/api/notifications` (+ `/read`, `/clear`) · `/api/location-alerts` · `/tasks/<id>/reminders` (+ `/preview`, `/<rid>/edit`, `/<rid>/delete`) · `/admin/push/...` (key, subscribe, unsubscribe, status, test, test-all, `<id>/delete`) · `/admin/notifications` (+ `/ca-certificate`) |
-| `admin.py` | `/admin` · `/admin/panel_order` · `/admin/api_tokens` · `/admin/google_oauth/callback` · `/executeSQL` |
+| `admin.py` | `/admin` · `POST /admin/holidays` · `/admin/panel_order` · `/admin/api_tokens` · `/admin/google_oauth/callback` · `/executeSQL` |
 | `trash_archive.py` | `/trash` (solo admin) · `/archive` |
 | `calendar_admin.py` | `/calendar/sync` (GET manual / POST webhook) · `/calendar/conflicts` |
 | `google_import.py` | `POST /gmail/import_to_inbox` · `POST /calendar/import_to_inbox` · `POST /calendar/sync_now` |
@@ -352,7 +354,7 @@ Tarea @etiqueta1 @etiqueta2 #proyecto f:carpeta *fecha >inicio h:HH:MM ^priorida
 | `>fecha` | `>+7`, `>lunes`, `>25-12` | Fecha de inicio (mismos formatos que `*`; `extract_start_date_from_quick`) |
 | `HH:MM` / `h:HH:MM` | `9:15`, `h:9:15` | Hora |
 | `^alta\|media\|baja` | `^alta` | Prioridad |
-| `cada día\|semana\|mes\|año\|laboral` | `cada semana` | Recurrencia fija (`RECURRENCE_PATTERNS`) |
+| `cada día\|semana\|mes\|año\|laboral` | `cada semana` | Recurrencia fija (`RECURRENCE_PATTERNS`); `laboral` = `FREQ=WORKDAY`, salta festivos |
 | `cada N días\|semanas\|meses\|años` | `cada 2 semanas` | `FREQ=…;INTERVAL=N` |
 | `cada <días>` | `cada lunes y jueves`, `cada 2 semanas el lunes` | `FREQ=WEEKLY;INTERVAL=N;BYDAY=MO,TH` |
 | `cada <ordinal> <día> de mes` | `cada primer lunes de mes`, `cada último viernes del mes` | `FREQ=MONTHLY;INTERVAL=1;BYDAY=1MO` / `-1FR` |
@@ -364,8 +366,8 @@ Tarea @etiqueta1 @etiqueta2 #proyecto f:carpeta *fecha >inicio h:HH:MM ^priorida
 3. **Etiquetas** (`QUICK_TAG_RE`, también en `parse_tags_csv`): cualquier carácter salvo espacio/@/#, incluidos emojis y puntos internos; la puntuación final no forma parte del nombre.
 4. **Fechas sin `*`**: palabras como «mañana» o «3/4» también se interpretan como fecha.
 5. **Días de semana**: siempre futuro (si hoy es lunes, `*lunes` = la semana siguiente).
-6. **Primera ocurrencia**: si la recurrencia tiene `BYDAY` y no hay fecha, `first_occurrence_date()` pone la primera (hoy incluido); también en Editar tarea.
-7. **Motor** (`gtd/recurrence.py` `next_due_date`): `WEEKLY` con `BYDAY` e `INTERVAL` salta N semanas tras el último día de la semana; `MONTHLY` con `BYDAY` ordinal (`1MO`, `-1FR`) usa `nth_weekday_of_month()` (si la fecha es anterior a la ocurrencia del mes, devuelve la de ese mes).
+6. **Primera ocurrencia**: si la recurrencia tiene `BYDAY` o es `WORKDAY` y no hay fecha, `first_occurrence_date(rule, today, is_holiday)` pone la primera (hoy incluido; en `WORKDAY`, primer día lunes-viernes no festivo); también en Editar tarea.
+7. **Motor** (`gtd/recurrence.py` `next_due_date`): `WEEKLY` con `BYDAY` e `INTERVAL` salta N semanas tras el último día de la semana; `MONTHLY` con `BYDAY` ordinal (`1MO`, `-1FR`) usa `nth_weekday_of_month()` (si la fecha es anterior a la ocurrencia del mes, devuelve la de ese mes). `WORKDAY` salta los festivos si recibe `is_holiday` (lo pasan `next_due_date_after_today` y `recurrence_due_options`); sin él, solo lunes a viernes.
 
 ---
 
@@ -428,6 +430,7 @@ En `gtd_roles` solo se guardan los roles que difieren del valor por defecto (cad
     "pagination": { "agenda_per_page": 25, "search_per_page": 25, ... },
     "behavior": { "promote_nextaction_on_complete": true },
     "review": { "stalled_project_days": 14 },
+    "holidays": { "country": "ES", "subdivision": "ES-GA", "extra": [{ "date": "2026-08-16", "name": "San Roque" }] },
     "notifications": { "following": { "enabled", "time", "telegram", "browser", "app" }, "agenda": { ... } }
   },
   "kanban": {
@@ -453,6 +456,7 @@ En `gtd_roles` solo se guardan los roles que difieren del valor por defecto (cad
 | Añadir vista nueva | módulo de `gtd/views/` (o uno nuevo, añadido a `gtd/views/__init__.py`) + `templates/nueva.html`; filas de tareas según [live_update.md](live_update.md) |
 | Cambiar parser tareas | `gtd/quick_entry.py` + `tests/test_quick_entry.py` |
 | Nuevo token fecha/hora | `gtd/quick_entry.py` `DATE_TOKEN_RE`, `TIME_TOKEN_RE`, `parse_due_token`, `parse_due_time_token` |
+| Festivos | `gtd/holidays.py` + panel `holidays` en `templates/admin.html` + `admin_holidays` en `gtd/views/admin.py`; tests en `tests/test_holidays.py` |
 | Nueva recurrencia | `gtd/quick_entry.py` `_recurrence_patterns()` / `RECURRENCE_PATTERNS` + `gtd/recurrence.py` `next_due_date` |
 | Feed ICS | `gtd/ics.py` + `api_extension_calendar_ics` en `gtd/views/extension.py` |
 | Nueva etiqueta/carpeta especial | `gtd_roles.py` (`TAG_ROLES`/`FOLDER_ROLES`) + helpers de `gtd/roles.py` |
@@ -515,7 +519,7 @@ En `gtd_roles` solo se guardan los roles que difieren del valor por defecto (cad
 | `gmail_import.py` | Import Gmail (CLI) |
 | `oauth_generate_token.py` | Token OAuth inicial |
 | `send_today.py` | Resumen diario (Telegram/email) |
-| `send_reminders.py` | Recordatorios + avisos por etiqueta (cron cada 15 min) |
+| `send_reminders.py` | Recordatorios + avisos por etiqueta + festivos del año actual y el siguiente en caché (cron cada 15 min) |
 | `manage_auth.py` | Login (contraseña, TOTP, activar/desactivar, desbloquear) |
 | `maintenance_null_priorities.py` | Limpieza de prioridades NULL |
 | `migrate.py` | Migraciones: status / up / new |

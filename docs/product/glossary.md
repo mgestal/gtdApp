@@ -56,6 +56,10 @@ Fecha que se compara con hoy. En una periódica es la próxima fecha de su últi
 
 Día en que empieza una tarea. Antes de ese día, la tarea se ve atenuada con «empieza el dd-mm». No se oculta.
 
+### Festivo
+
+Día nacional o autonómico (de Nager.Date, según el país y la comunidad configurados) o día añadido a mano en Admin. `cada laboral` lo salta y la tarea que vence en él lleva la marca «festivo».
+
 ### Vencida
 
 Tarea pendiente con fecha efectiva anterior a hoy.

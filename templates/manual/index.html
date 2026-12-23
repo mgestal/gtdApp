@@ -120,7 +120,7 @@
         </tr>
         <tr>
           <td><code>Revisar agenda cada laboral</code></td>
-          <td>Repite la tarea cada día laborable (de lunes a viernes). También puedes usar <code>cada día</code>, <code>cada semana</code> o <code>cada año</code>.</td>
+          <td>Repite la tarea cada día laborable: de lunes a viernes, saltando los festivos configurados en <strong>Admin → 🎉 Festivos</strong>. Sin fecha, empieza el primer día laborable desde hoy. Las tareas que vencen en un festivo llevan la marca «festivo». También puedes usar <code>cada día</code>, <code>cada semana</code> o <code>cada año</code>.</td>
         </tr>
         <tr>
           <td><code>Regar plantas cada 3 días</code></td>
@@ -563,6 +563,12 @@
         <div>
           <div style="font-weight:600;">Mantenimiento</div>
           <div class="hint">Incluye tareas como limpiar etiquetas no usadas, enviar proyectos vacíos a papelera o archivar tareas antiguas.</div>
+        </div>
+      </div>
+      <div class="list-row">
+        <div>
+          <div style="font-weight:600;">🎉 Festivos</div>
+          <div class="hint">País y comunidad (por defecto <code>ES</code> y <code>ES-GA</code>): los festivos nacionales y autonómicos se descargan de Nager.Date y se guardan en caché. Añade a mano los festivos locales (uno por línea, <code>dd-mm-aaaa Nombre</code>). «Refrescar» vuelve a descargarlos; además se actualizan solos para este año y el siguiente.</div>
         </div>
       </div>
       <div class="list-row">

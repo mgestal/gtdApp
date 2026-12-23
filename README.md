@@ -82,10 +82,12 @@ Notas sobre la fecha de inicio:
 Notas sobre la recurrencia (`cada …`):
 
 - `cada día`, `cada semana`, `cada mes`, `cada año`, `cada laboral`.
+- `cada laboral` salta fines de semana y festivos (nacionales y autonómicos de [Nager.Date](https://date.nager.at), más los que añadas en **Admin → 🎉 Festivos**). Sin fecha, empieza el primer día laborable desde hoy.
 - `cada N días|semanas|meses|años` (p. ej. `cada 2 semanas`).
 - `cada lunes y jueves`, `cada lunes, miércoles y viernes`, `cada 2 semanas el lunes`.
 - `cada primer|segundo|tercer|cuarto|último <día> de mes` (p. ej. `cada último viernes del mes`).
 - Si se indican días de la semana y no hay fecha, la tarea toma como fecha la primera ocurrencia (hoy incluido).
+- Las tareas que vencen en un festivo muestran la marca «festivo» junto al título.
 
 Las comillas dobles conservan como texto literal su contenido y no se guardan en el título; por ejemplo, `"20:00"` no fija la hora y `"marcos@udc.es"` no crea una etiqueta.
 

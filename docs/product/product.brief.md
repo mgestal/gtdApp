@@ -38,6 +38,7 @@ Consulta el [roadmap](../../ROADMAP.md) para las prioridades del producto.
 - Revisión semanal guiada con avisos de proyectos estancados.
 - Integraciones: Gmail, Google Calendar (bidireccional), bot de Telegram, extensión de Chrome y feed ICS.
 - Recordatorios por Telegram y Web Push, avisos por etiqueta y por ubicación.
+- Festivos (Nager.Date y fechas propias) en las recurrencias laborables.
 - Archivo, papelera, copias de seguridad y consola SQL de solo lectura.
 - PWA instalable con login propio (contraseña + TOTP).
 
@@ -64,5 +65,6 @@ El comportamiento se especifica como Escenarios en las [Features](features/). Lo
 - [F0001 Entrada rápida](features/F0001.entrada-rapida.feature)
 - [F0002 Procesar Inbox](features/F0002.procesar-inbox.feature)
 - [F0003 Tareas periódicas](features/F0003.tareas-periodicas.feature)
+- [F0004 Festivos](features/F0004.festivos.feature)
 
 Usa la [plantilla de Feature](features/id.slug.feature) para una Feature nueva.

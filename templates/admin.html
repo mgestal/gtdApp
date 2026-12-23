@@ -315,6 +315,47 @@
           </script>
         </div>
 
+        <div class="card admin-panel-card" data-admin-panel="holidays" id="festivos" style="margin-bottom:20px;">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🎉 Festivos</div>
+              <div class="card-sub">«cada laboral» salta estos días y las tareas que vencen en ellos llevan la marca «festivo». Nacionales y autonómicos desde Nager.Date; los locales, a mano.</div>
+            </div>
+          </div>
+          <form method="post" action="{{ url_for('admin_holidays') }}" class="form">
+            <input type="hidden" name="action" value="save">
+            <div class="row">
+              <div>
+                <label class="label">País (ISO)</label>
+                <input class="input" name="country" value="{{ holidays_panel.settings.country }}" placeholder="ES" maxlength="2">
+              </div>
+              <div>
+                <label class="label">Comunidad (ISO 3166-2)</label>
+                <input class="input" name="subdivision" value="{{ holidays_panel.settings.subdivision }}" placeholder="ES-GA">
+              </div>
+            </div>
+            <label class="label">Festivos propios (locales o correcciones): una fecha por línea y nombre opcional</label>
+            <textarea class="input" name="extra" rows="4" placeholder="16-08-2027 San Roque">{{ holidays_panel.extra_text }}</textarea>
+            <button class="btn btn-primary" type="submit">Guardar y descargar</button>
+          </form>
+          <form method="post" action="{{ url_for('admin_holidays') }}" style="margin-top:8px;">
+            <input type="hidden" name="action" value="refresh">
+            <button class="btn btn-soft" type="submit">Refrescar desde Nager.Date</button>
+          </form>
+          {% for year, days in holidays_panel.years.items() %}
+            <details style="margin-top:10px;" {% if loop.first %}open{% endif %}>
+              <summary>{{ year }}: {{ days|length }} festivos</summary>
+              {% if days %}
+                <ul class="hint">
+                  {% for d, name in days.items() %}<li>{{ d.strftime('%d-%m-%Y') }} · {{ name }}</li>{% endfor %}
+                </ul>
+              {% else %}
+                <p class="hint">Sin datos: se usan solo los festivos propios. Pulsa «Refrescar».</p>
+              {% endif %}
+            </details>
+          {% endfor %}
+        </div>
+
         <div class="card admin-panel-card" data-admin-panel="docs" style="margin-bottom:20px;">
           <div class="card-header">
             <div>

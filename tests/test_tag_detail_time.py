@@ -42,6 +42,7 @@ class TagDetailTimeTests(unittest.TestCase):
                 url_for=lambda endpoint, **kwargs: "/",
                 reminder_badge=lambda task_id: "",
                 start_badge=lambda task_id: "",
+                holiday_badge=lambda task_id: "",
                 request=request,
             )
             html = env.get_template("tag_detail.html").render(**context)

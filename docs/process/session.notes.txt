@@ -5,9 +5,9 @@ Lee las reglas en el Playbook, sección «Registros de sesión»: process.playbo
 
 NEXT
 ----
-- El propietario revisa y prioriza ROADMAP.md (está deducido de la deuda técnica conocida).
-- Decidir si se hace commit de las correcciones I0002-I0005.
-- Probar en el navegador la barra lateral, arrastrar y soltar, atajos y dictado tras mover el JS a static/.
+- Decidir si se hace commit de los festivos (ROADMAP Ahora 1).
+- Siguiente objetivo del roadmap: tabla task_events (Ahora 2).
+- Probar en el navegador el panel Admin → Festivos y la marca «festivo».
 
 BLOCK
 -----
@@ -15,8 +15,8 @@ BLOCK
 
 LAST
 ----
-- 2026-12-20: I0003 (migración 0007 aplicada en la BD real, copia previa backups/gtd_backup_20261220_192125.sql),
-  I0002 (esquema.sql completo), I0004 (JS de base.html a static/, review_filters a templates/) e I0005 (nombre canónico de NextAction).
+- 2026-12-23: festivos en «cada laboral» (Nager.Date ES/ES-GA + manuales), primera ocurrencia, marca «festivo», panel Admin y caché desde el cron. ROADMAP ampliado con métricas y fuentes abiertas.
+- 2026-12-20: I0002-I0005 corregidos y publicados (commit c2c3bfb).
 - 2026-12-20: documentación AIDD creada y publicada (commit 05d435e).
 
 QUESTION

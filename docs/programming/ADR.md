@@ -63,3 +63,13 @@ Consulta el [Blueprint](programming.blueprint.md) para el contexto técnico.
 **Razón** El propietario consulta la documentación desde la app. Una lista blanca de rutas evita servir código o configuración.
 
 **Consecuencia** Nueva dependencia `Markdown`. Los diagramas necesitan acceso a la CDN. Un test comprueba que los enlaces relativos de los documentos llevan a algún sitio.
+
+## ADR 0007 · Festivos con caché de solo lectura
+
+**Contexto** `cada laboral` caía en festivos. Los festivos nacionales y autonómicos están en Nager.Date (API abierta); los locales no.
+
+**Decisión** `gtd/holidays.py` guarda Nager.Date en `instance/holidays.json` y añade las fechas manuales de `app.holidays.extra`. Las consultas solo leen la caché. Descargan Admin («Guardar» y «Refrescar») y el cron de `send_reminders.py` (año actual y siguiente, solo si faltan).
+
+**Razón** Una petición web o un test nunca esperan a la red. Sin conexión, la app sigue con lunes a viernes y las fechas manuales.
+
+**Consecuencia** Un año sin descargar no tiene festivos de Nager.Date hasta el siguiente pase del cron. La caché no entra en las copias de la BD, pero se puede volver a descargar.

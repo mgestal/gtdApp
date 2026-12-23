@@ -8,11 +8,13 @@ from zoneinfo import ZoneInfo
 
 from flask import g
 
+from gtd import holidays
 from gtd.config import load_config
 from gtd.core import app
 from gtd.db import db
 from gtd.role_alerts import run_role_alerts
 from gtd.schema import ensure_schema_updates
+from gtd.utils import _today_madrid
 from reminders import load_reminder_token, notification_hours, run_worker
 from telegram_gtdAppbot import load_chat_id
 
@@ -21,6 +23,14 @@ def main() -> int:
     with app.app_context():
         try:
             ensure_schema_updates()
+            # Festivos del año actual y el siguiente en caché (solo descarga lo que falta).
+            year = _today_madrid().year
+            try:
+                holiday_errors = holidays.ensure_cached([year, year + 1])
+            except OSError as exc:
+                holiday_errors = [str(exc)]
+            if holiday_errors:
+                print(f"Festivos no actualizados: {holiday_errors}", file=sys.stderr)
             cfg = load_config().get("app", {})
             start, end = notification_hours(cfg)
             tz = ZoneInfo(cfg.get("timezone", "Europe/Madrid"))

@@ -4,10 +4,11 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
-from typing import List, Optional, Tuple
+from typing import Callable, List, Optional, Tuple
 
 from gtd.utils import _add_months, _today_madrid, normalize_name, normalize_tag_key, nth_weekday_of_month
 from gtd.roles import role_tag_names
+from gtd.holidays import is_holiday
 
 
 RECURRENCE_PATTERNS = {
@@ -118,9 +119,18 @@ def extract_recurrence_from_quick(raw_text: str, recurrence: Optional[str] = Non
     return recurrence, re.sub(r"\s+", " ", cleaned).strip()
 
 
-def first_occurrence_date(rule: Optional[str], today: date) -> Optional[date]:
-    """Primera fecha (hoy incluido) de una regla con ``BYDAY``; None para las demás."""
+def first_occurrence_date(rule: Optional[str], today: date,
+                          is_holiday: Optional[Callable[[date], bool]] = None) -> Optional[date]:
+    """Primera fecha (hoy incluido) de una regla con ``BYDAY`` o ``WORKDAY``; None para las demás.
+
+    En ``WORKDAY`` es el primer día de lunes a viernes que no es festivo (si se da ``is_holiday``).
+    """
     parts = dict(p.split("=", 1) for p in (rule or "").upper().split(";") if "=" in p)
+    if parts.get("FREQ") == "WORKDAY":
+        day = today
+        while day.weekday() >= 5 or (is_holiday and is_holiday(day)):
+            day += timedelta(days=1)
+        return day
     byday = parts.get("BYDAY")
     if not byday:
         return None
@@ -439,7 +449,7 @@ def parse_quick_entry(raw: str, *, parse_date: bool = True, parse_time: bool = T
     if parse_date:
         due_date, work = extract_due_date_from_quick(work)
         if due_date is None:
-            due_date = first_occurrence_date(recurrence, _today_madrid())
+            due_date = first_occurrence_date(recurrence, _today_madrid(), is_holiday)
     if parse_time:
         due_time, work = extract_due_time_from_quick(work)
     title, tags, project, folder = parse_task_quick_entry(work)

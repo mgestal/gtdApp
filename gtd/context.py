@@ -10,6 +10,7 @@ from markupsafe import Markup
 
 from gtd.config import load_config
 from gtd.utils import _today_madrid, location_to_href
+from gtd.holidays import holidays_between
 from gtd.core import app
 from gtd.db import q, q1
 from gtd.roles import gtd_roles, role_tag
@@ -51,6 +52,32 @@ def inject_common():
             )}
         return not_started_cache["rows"]
 
+    # Tareas abiertas cuya fecha efectiva cae en un festivo del próximo año.
+    # Se consultan solo si la página pinta tareas (primera llamada a holiday_badge).
+    holiday_cache: Dict[str, Dict[int, str]] = {}
+
+    def due_on_holiday():
+        if "rows" not in holiday_cache:
+            today_d = _today_madrid()
+            upcoming = holidays_between(today_d, today_d + timedelta(days=366))
+            rows: Dict[int, str] = {}
+            if upcoming:
+                due_join, due_expr = recurring_effective_due_sql("t")
+                marks = ",".join(["%s"] * len(upcoming))
+                rows = {row["id"]: upcoming.get(row["due"], "Festivo") for row in q(
+                    f"SELECT t.id, {due_expr} AS due /* holiday_badge */ FROM tasks t {due_join} "
+                    f"WHERE t.completed_at IS NULL AND t.deleted_at IS NULL AND {due_expr} IN ({marks})",
+                    tuple(upcoming),
+                )}
+            holiday_cache["rows"] = rows
+        return holiday_cache["rows"]
+
+    def holiday_badge(task_id):
+        name = due_on_holiday().get(task_id)
+        if not name:
+            return Markup("")
+        return Markup(' <span class="task-holiday-badge" title="Vence en festivo: {}">festivo</span>').format(name)
+
     def start_badge(task_id):
         start = not_started().get(task_id)
         if not start:
@@ -71,6 +98,7 @@ def inject_common():
         "periodic_occurrences_badge": periodic_occurrences_badge,
         "reminder_badge": reminder_badge,
         "start_badge": start_badge,
+        "holiday_badge": holiday_badge,
         "notification_csrf": session["notification_csrf"],
         # Nombres canónicos de los roles GTD (ver gtd_roles.py), p.ej. {{ R_TAG.next_action }}
         "R_TAG": {role: names[0] for role, names in gtd_roles()["tags"].items()},

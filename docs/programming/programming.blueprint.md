@@ -15,6 +15,7 @@ El [contexto técnico](contexto/app_context.md) tiene el detalle: rutas, tablas,
 | Notificaciones | python-telegram-bot, pywebpush | 20.7 / 2.1 | Avisos en móvil y navegador |
 | Google | google-api-python-client + OAuth2 | 2.100 | Gmail y Calendar |
 | Documentación | Markdown | 3.7 | Visor de documentos en Admin |
+| Datos abiertos | Nager.Date (API pública, sin clave) | v3 | Festivos nacionales y autonómicos |
 
 ## Arquitectura
 
@@ -42,6 +43,11 @@ Consulta el [diagrama de dominio](../product/domain.diagram.md) para las reglas 
 - Responsabilidad: capturar y consultar tareas fuera de la web.
 - Interfaz: extensión de Chrome y feed ICS con API Token (`/api/extension/…`), bot de Telegram, PWA con service worker.
 
+### Festivos (`gtd/holidays.py`)
+
+- Responsabilidad: saber qué días son festivos para `cada laboral` y la marca «festivo».
+- Interfaz: `is_holiday()` y `holidays_between()` leen solo la caché `instance/holidays.json`. `refresh_holidays()` (Admin) y `ensure_cached()` (cron) la descargan de Nager.Date. Ver el ADR 0007 en [decisiones](ADR.md).
+
 ### Documentación del proyecto (`gtd/views/project_docs.py`)
 
 - Responsabilidad: mostrar a admin los documentos AIDD.
@@ -64,6 +70,7 @@ Usa la [plantilla de Spec](specs/id.slug.spec.md) para definir cada función y s
 - `B3` El sistema DEBE pedir la contraseña de admin (`GTD_ADMIN_PASSWORD`) para `/admin`, la consola SQL y `/admin/docs`.
 - `B4` El sistema DEBE calcular «hoy» en la zona `Europe/Madrid`.
 - `B5` SI una migración falla a mitad, ENTONCES el sistema DEBE poder repetirla sin error (DDL idempotente con `IF NOT EXISTS`).
+- `B7` El sistema NO DEBE llamar a servicios externos al calcular fechas ni al dibujar una página; solo lee cachés locales.
 - `B6` El sistema DEBE servir los estáticos con un parámetro `v=` que cambia con cada versión del archivo.
 
 ## Verificación

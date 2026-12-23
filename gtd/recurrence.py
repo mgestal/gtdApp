@@ -3,9 +3,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from gtd.utils import _add_months, nth_weekday_of_month
+from gtd.holidays import is_holiday
 from gtd.db import exec_sql, q1
 from gtd.kanban_board import _project_board_status_for_task
 
@@ -60,7 +61,9 @@ def _parse_nth_weekdays(byday: List[str]) -> List[Tuple[int, int]]:
                 continue
     return result
 
-def next_due_date(current_due: date, rule: RRule) -> date:
+def next_due_date(current_due: date, rule: RRule,
+                  is_holiday: Optional[Callable[[date], bool]] = None) -> date:
+    """Siguiente fecha de la regla. Con ``is_holiday``, ``WORKDAY`` también salta los festivos."""
     if rule.freq == "DAILY":
         return current_due + timedelta(days=rule.interval)
 
@@ -69,7 +72,7 @@ def next_due_date(current_due: date, rule: RRule) -> date:
         remaining = max(rule.interval, 1)
         while remaining > 0:
             cand = cand + timedelta(days=1)
-            if cand.weekday() < 5:
+            if cand.weekday() < 5 and not (is_holiday and is_holiday(cand)):
                 remaining -= 1
         return cand
 
@@ -134,10 +137,10 @@ def next_due_date(current_due: date, rule: RRule) -> date:
 
 def next_due_date_after_today(current_due: date, rule: RRule, today_d: date) -> date:
     """Return the first recurrence date on or after today."""
-    due = next_due_date(current_due, rule)
+    due = next_due_date(current_due, rule, is_holiday)
     guard = 0
     while due < today_d and guard < 512:
-        nxt = next_due_date(due, rule)
+        nxt = next_due_date(due, rule, is_holiday)
         if nxt <= due:
             break
         due = nxt
@@ -157,7 +160,7 @@ def recurrence_due_options(base_due: date, rule: RRule, today_d: date) -> Dict[s
     """
     # Si la fecha base es hoy o futura, nunca hay ambigüedad: se avanza 1 período.
     if base_due >= today_d:
-        next_due_once = next_due_date(base_due, rule)
+        next_due_once = next_due_date(base_due, rule, is_holiday)
         return {
             "requires_choice": False,
             "option_a_due": next_due_once,
@@ -165,7 +168,7 @@ def recurrence_due_options(base_due: date, rule: RRule, today_d: date) -> Dict[s
             "default_due": next_due_once,
         }
 
-    next_due_once = next_due_date(base_due, rule)
+    next_due_once = next_due_date(base_due, rule, is_holiday)
 
     if next_due_once >= today_d:
         return {
@@ -178,7 +181,7 @@ def recurrence_due_options(base_due: date, rule: RRule, today_d: date) -> Dict[s
     option_b_due = next_due_once
     guard = 0
     while option_b_due <= today_d and guard < 512:
-        nxt = next_due_date(option_b_due, rule)
+        nxt = next_due_date(option_b_due, rule, is_holiday)
         if nxt <= option_b_due:
             break
         option_b_due = nxt

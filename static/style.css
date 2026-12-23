@@ -2173,6 +2173,17 @@ hr{
   opacity: 0.55;
 }
 
+/* Tarea que vence en festivo (holiday_badge) */
+.task-holiday-badge {
+  font-size: 0.75rem;
+  white-space: nowrap;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--accent2);
+  background: var(--panel2);
+  color: var(--accent3);
+}
+
 /* Fecha/hora de realización de la subtarea en las listas desplegadas */
 .subtask-done-at{
   font-size: 11px;

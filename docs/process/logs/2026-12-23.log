@@ -1,0 +1,9 @@
+INFO  ROADMAP ampliado: festivos, task_events, métricas con datos actuales y de flujo, tiempo, RSS, ICS, OSM.
+INFO  Festivos: tests/test_holidays.py en rojo (módulo gtd.holidays inexistente).
+INFO  gtd/holidays.py: caché instance/holidays.json de solo lectura en consultas; refresh_holidays (Admin) y ensure_cached (send_reminders.py).
+INFO  next_due_date y first_occurrence_date reciben is_holiday; WORKDAY salta festivos; «cada laboral» sin fecha empieza el primer día laborable.
+INFO  holiday_badge en inject_common y en todas las filas que tienen start_badge; .task-holiday-badge en style.css (v=21).
+INFO  Panel Admin «holidays» y POST /admin/holidays (save | refresh).
+INFO  Descarga real Nager.Date 2026-2027 sin errores: 15 festivos ES-GA en 2026; 24-12-2026 «cada laboral» → 28-12-2026.
+INFO  Páginas /admin, /today y /proximo renderizadas con escrituras bloqueadas: OK (1 tarea marcada en /proximo).
+INFO  Suite completa: 348 tests Python OK (18 omitidos) y tests JS OK.

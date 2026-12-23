@@ -11,6 +11,8 @@ El proyecto aún no publica versiones numeradas. Las entradas se agrupan por fec
 - Documentación del proyecto con el método AIDD (Brief, Blueprint, Playbook, roadmap y registro de problemas).
 - Visor de la documentación en **Admin → 📚 Documentación del proyecto** (`/admin/docs`).
 - Guía de filtros de la revisión semanal en `/review/filtros`.
+- Festivos: `cada laboral` salta los festivos nacionales y autonómicos (Nager.Date) y los propios; panel **Admin → 🎉 Festivos** y marca «festivo» en las tareas que vencen en uno.
+- `cada laboral` sin fecha empieza el primer día laborable desde hoy.
 
 ### Cambiado
 

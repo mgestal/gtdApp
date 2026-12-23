@@ -22,7 +22,8 @@ from reminders import (
 )
 
 from gtd.config import BACKUP_DIR, load_config, save_config
-from gtd.utils import normalize_tag_key, safe_backup_filename
+from gtd.utils import _today_madrid, normalize_tag_key, safe_backup_filename
+from gtd import holidays as holidays_mod
 from gtd.core import app
 from gtd.db import commit, db, exec_sql, get_db_conn, q, q1, rollback
 from gtd.roles import ensure_review_defaults, role_tag_sql_names
@@ -837,6 +838,7 @@ def admin():
         "admin.html",
         cfg=cfg,
         admin_panel_order=_admin_panel_order(cfg),
+        holidays_panel=_holidays_panel(cfg),
         gtd_role_defs={"tags": _gtd_roles_mod.TAG_ROLES, "folders": _gtd_roles_mod.FOLDER_ROLES},
         gtd_roles_current=_gtd_roles_mod.resolve_roles(cfg),
         kanban_subcards=_kanban_subcard_definitions(),
@@ -874,6 +876,7 @@ ADMIN_PANEL_KEYS = (
     "kanban-subcards",
     "sql",
     "docs",
+    "holidays",
     "pagination",
     "maintenance",
     "calendar",
@@ -893,6 +896,55 @@ def _admin_panel_order(cfg: Optional[Dict[str, Any]] = None) -> List[str]:
         if key in ADMIN_PANEL_KEYS and key not in valid_order:
             valid_order.append(key)
     return valid_order + [key for key in ADMIN_PANEL_KEYS if key not in valid_order]
+
+
+def _holidays_panel(cfg: Dict[str, Any]) -> Dict[str, Any]:
+    """Datos del panel «Festivos»: configuración y festivos de este año y el siguiente."""
+    settings = holidays_mod.holiday_settings(cfg)
+    year = _today_madrid().year
+    return {
+        "settings": settings,
+        "extra_text": "\n".join(
+            f"{datetime.strptime(e['date'], '%Y-%m-%d'):%d-%m-%Y} {e.get('name', '')}".strip()
+            for e in settings["extra"]),
+        "years": {y: holidays_mod.holidays_between(datetime(y, 1, 1).date(), datetime(y, 12, 31).date())
+                  for y in (year, year + 1)},
+    }
+
+
+@app.route("/admin/holidays", methods=["POST"])
+def admin_holidays():
+    """Guarda la configuración de festivos (action=save) o refresca la caché (action=refresh)."""
+    if not admin_required():
+        flash("No autorizado.", "error")
+        return redirect(url_for("admin"))
+    back = url_for("admin") + "#festivos"
+    action = request.form.get("action", "")
+    if action == "save":
+        try:
+            extra = holidays_mod.parse_extra_holidays(request.form.get("extra", ""))
+        except ValueError as exc:
+            flash(str(exc), "error")
+            return redirect(back)
+        cfg = dict(load_config())
+        app_cfg = dict(cfg.get("app") or {})
+        app_cfg["holidays"] = {
+            "country": request.form.get("country", "").strip().upper(),
+            "subdivision": request.form.get("subdivision", "").strip().upper(),
+            "extra": extra,
+        }
+        cfg["app"] = app_cfg
+        save_config(cfg)
+    elif action != "refresh":
+        flash("Acción no válida.", "error")
+        return redirect(back)
+    year = _today_madrid().year
+    errors = holidays_mod.refresh_holidays([year, year + 1])
+    if errors:
+        flash("No se pudieron descargar los festivos: " + "; ".join(errors), "error")
+    else:
+        flash("Festivos guardados y actualizados." if action == "save" else "Festivos actualizados.", "ok")
+    return redirect(back)
 
 
 @app.route("/admin/panel_order", methods=["POST"])

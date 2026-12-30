@@ -34,3 +34,11 @@ Característica: Tareas periódicas
     Dada una tarea periódica con max_occurrences 3 y 2 ejecuciones
     Cuando la completo
     Entonces la tarea tiene completed_at
+
+  @F0003-05
+  Escenario: Detener una periódica conserva su historial
+    Dada una tarea periódica con 3 ejecuciones
+    Cuando dejo vacía su recurrencia y guardo
+    Entonces la tarea pasa a ser normal
+    Y en las listas muestra el chip "⟲ historial" en lugar de "⟲ periódica"
+    Y el chip abre sus 3 ejecuciones en modo solo lectura, sin "Deshacer última ejecución"

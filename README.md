@@ -37,6 +37,7 @@ La documentación sigue el método [AIDD](https://github.com/AIDDlabs/AIDDbook).
 - Resaltado visual con barra vertical de color en listados de trabajo (cuando la prioridad está informada)
 - Fechas de vencimiento, hora y recurrencias (diaria, semanal, mensual, anual)
 - **Histórico de ejecuciones** de tareas periódicas accesible directamente desde el chip ⟲ periódica
+- Detener una periódica (dejar la recurrencia vacía) conserva su histórico: chip **⟲ historial** en solo lectura
 - Al completar una periódica caducada, la app permite elegir entre mantener la siguiente fecha calculada o saltar a la primera fecha válida posterior a hoy
 - Papelera para tareas y proyectos eliminados, con restauración y vaciado desde Admin
 - Archivar tareas realizadas desde el Inbox con un solo clic

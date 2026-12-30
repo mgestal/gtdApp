@@ -25,7 +25,7 @@ Visión general de GTD App para que un LLM entienda su estructura, reglas de neg
 9. **Fechas de tareas**: usar la fecha efectiva (`recurring_effective_due_sql()`) al comparar con hoy, no `due_date` a secas. Hoy = `_today_madrid()`.
 10. **Capas**: un módulo de `gtd/` solo importa de los anteriores (orden en `gtd/__init__.py`); las vistas no se importan entre sí.
 11. **Subtareas**: no redefinir `toggleSubtasks` en plantillas (vive en `static/subtasks_toggle.js`).
-12. **Filas de tareas**: junto al título, `{{ reminder_badge(t.id) }}{{ start_badge(t.id) }}{{ deadline_badge(t.id) }}{{ holiday_badge(t.id) }}` (lo comprueban `tests/test_start_date.py` y `tests/test_project_deadline.py`).
+12. **Filas de tareas**: junto al título, `{{ reminder_badge(t.id) }}{{ start_badge(t.id) }}{{ deadline_badge(t.id) }}{{ stopped_periodic_badge(t.id) }}{{ holiday_badge(t.id) }}` (lo comprueban `tests/test_start_date.py`, `tests/test_project_deadline.py` y `tests/test_stopped_periodic.py`).
 13. **Tests con `test_client`**: parchear `ensure_schema_updates` y `maybe_run_calendar_autosync` (y `q`/`q1`); si no, el `before_request` intenta migrar la BD real.
 
 ---
@@ -245,7 +245,7 @@ Los escriben triggers de BD (`migrations/0008_registro_eventos_tareas.py`), así
 - **Duplicar** (`duplicate_task()` en `gtd/tasks_ops.py`, rutas `task_duplicate` y `api_task_duplicate`): copia abierta con título, notas, ubicación, fecha (en periódicas la efectiva, `effective_recurrence_base_due`), hora, inicio, prioridad, recurrencia, etiquetas, subtareas sin completar y solo los recordatorios futuros (`reminders.scheduled_at` > ahora; uno pasado lo enviaría el worker en el acto). No copia ejecuciones, vínculo de Calendar ni historial; el trigger registra el alta. Editar tarea: botón «⧉ Duplicar» (`formaction`, duplica lo guardado) que abre la copia.
 - **Fecha de inicio** (`start_date`): token `>fecha` o campo en Editar tarea. `start_badge(task_id)` (`inject_common`, junto a `reminder_badge` en todas las filas) pinta `.task-start-badge` «empieza el dd-mm» si la tarea abierta empieza después de hoy; la consulta es perezosa (solo si la página pinta tareas). La fila más interna (`tr`, `li`, `.kanban-card`) que la contiene se atenúa por CSS (`:has`). No filtra ninguna vista ni afecta a contadores ni a periódicas.
 - **Subtareas**: `subtasks.py`, ver [subtareas.md](subtareas.md).
-- **Periódicas**: RRULE + historial (`gtd/recurrence.py`, `gtd/views/periodic.py`, `/periodic/history`, deshacer la última ejecución).
+- **Periódicas**: RRULE + historial (`gtd/recurrence.py`, `gtd/views/periodic.py`, `/periodic/history`, deshacer la última ejecución). **Periódica detenida**: sin `recurrence_rule` pero con filas en `recurring_task_runs` (quitar la recurrencia no las borra). `stopped_periodic_badge(task_id)` (perezoso) pinta el chip «⟲ historial» y `/tasks/<id>/periodic-history` la muestra en solo lectura (`stopped=True`, sin deshacer); sin ejecuciones redirige con «La tarea no es periódica».
 - **Completar**: `complete_nonrecurring_task()` / `complete_recurring_task_run()`; con `app.behavior.promote_nextaction_on_complete` (o `projects.auto_promote_nextaction` si no es NULL) promociona otra tarea del proyecto a NextAction.
 
 ### 4.2 Proyectos y Carpetas

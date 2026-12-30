@@ -95,6 +95,7 @@
              name="recurrence_rule"
              id="recRuleEdit"
              value="{% if task.recurrence_rule %}{{ task.recurrence_rule }}{% endif %}">
+      <div class="hint">Para detener una periódica, deja la recurrencia vacía y guarda: sus ejecuciones anteriores se conservan.{% set _stopped = stopped_periodic_badge(task.id) %}{% if _stopped %} Ejecuciones de cuando era periódica:{{ _stopped }}{% endif %}</div>
 
       <div class="row">
         <button class="btn btn-primary">Guardar</button>

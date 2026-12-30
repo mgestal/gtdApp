@@ -19,6 +19,7 @@ El proyecto aún no publica versiones numeradas. Las entradas se agrupan por fec
 - Editar tarea: bloque **🕘 Historial** con altas, movimientos, cambios de fecha, completar/reabrir y ejecuciones de periódicas.
 - Duplicar tarea: botón **⧉ Duplicar** en Editar tarea y arrastre con **Ctrl o Alt** sobre una carpeta o proyecto. La copia queda abierta, con etiquetas, fechas, subtareas, recurrencia y los recordatorios que aún no han llegado.
 - Fecha límite de proyecto (migración 0009): se fija en Editar proyecto. Las tareas con fecha posterior se guardan, avisan y llevan la marca **⚠ límite**. Aparece en el proyecto, en el listado, en la revisión semanal (vencidas o en 7 días) y en el feed ICS.
+- Periódicas detenidas: al dejar vacía la recurrencia, la tarea muestra el chip **⟲ historial** (y un enlace en Editar tarea) que abre sus ejecuciones anteriores en solo lectura.
 
 ### Cambiado
 

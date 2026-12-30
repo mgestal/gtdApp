@@ -127,9 +127,8 @@ def task_periodic_history(task_id: int):
     if not task:
         abort(404)
 
-    if not (task.get("recurrence_rule") and str(task.get("recurrence_rule")).strip()):
-        flash("La tarea no es periódica.", "error")
-        return redirect(safe_next_url(request.args.get("next"), "home"))
+    # Sin recurrencia: solo se muestra si fue periódica (tiene ejecuciones), en modo lectura.
+    stopped = not (task.get("recurrence_rule") and str(task.get("recurrence_rule")).strip())
 
     per_page = cfg_int(["app", "pagination", "periodic_history_per_page"], default=20, min_v=5, max_v=500)
     try:
@@ -144,6 +143,9 @@ def task_periodic_history(task_id: int):
         (task_id,),
     )
     total = int(total_row["c"]) if total_row else 0
+    if stopped and total == 0:
+        flash("La tarea no es periódica.", "error")
+        return redirect(safe_next_url(request.args.get("next"), "home"))
     pages = max(1, (total + per_page - 1) // per_page)
 
     if page > pages:
@@ -170,6 +172,7 @@ def task_periodic_history(task_id: int):
         total=total,
         per_page=per_page,
         next_url=next_url,
+        stopped=stopped,
     )
 
 

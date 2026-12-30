@@ -2,13 +2,13 @@
 {% block content %}
   <div class="page-title">
     <h1>⟲ Histórico de ejecución</h1>
-    <p class="subtitle">{{ task.title }}</p>
+    <p class="subtitle">{{ task.title }}{% if stopped %} · Ya no es periódica: solo consulta{% endif %}</p>
   </div>
 
   <div class="card" style="margin-bottom:12px;">
     <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:space-between; align-items:center;">
       <a class="btn btn-soft" href="{{ next_url }}">← Volver</a>
-      {% if total > 0 %}
+      {% if total > 0 and not stopped %}
         <form method="post" action="{{ url_for('task_periodic_history_undo_last', task_id=task.id) }}" style="margin:0;">
           <input type="hidden" name="next" value="{{ request.full_path }}">
           <button class="btn btn-soft" type="submit" onclick="return confirm('¿Deshacer la última ejecución periódica?');">
@@ -22,7 +22,7 @@
   <div class="card" style="margin-bottom:12px;">
     <div class="list-row" style="align-items:flex-start;">
       <div>
-        <div style="font-weight:600; margin-bottom:6px;">Siguiente prevista</div>
+        <div style="font-weight:600; margin-bottom:6px;">{% if stopped %}Fecha actual{% else %}Siguiente prevista{% endif %}</div>
         {% if task.due_date %}
           <div>{{ task.due_date.strftime('%d-%m-%Y') }}</div>
           <div class="muted">

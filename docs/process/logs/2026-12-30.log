@@ -5,3 +5,7 @@
 12:55 INFO  sql/esquema.sql: projects.deadline y versión 0009, comparado con SHOW CREATE TABLE (coincide). Plantillas compiladas sin errores.
 13:00 INFO  Suite completa: 420 tests Python OK (18 omitidos) y 10 ficheros de tests JS OK.
 13:10 INFO  touch wsgi.py con aprobación; login 200 y feed ICS sin token 401. Las vistas con sesión quedan para que las abra el propietario.
+13:20 INFO  Petición: detener una periódica sin perder su historial. Decidido: quitar la recurrencia (sin migración) + chip «⟲ historial» y enlace en Editar tarea.
+13:30 INFO  stopped_periodic_badge (gtd/context.py) en las 35 filas de tareas; task_periodic_history en solo lectura para detenidas. SELECT de comprobación en la BD real: 4 tareas detenidas con historial.
+13:35 INFO  Suite completa: 428 tests Python OK (18 omitidos), tests JS OK, plantillas compiladas.
+13:45 INFO  touch wsgi.py con aprobación; login 200. Commit y push en main.

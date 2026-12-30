@@ -43,6 +43,7 @@ class TagDetailTimeTests(unittest.TestCase):
                 reminder_badge=lambda task_id: "",
                 start_badge=lambda task_id: "",
                 deadline_badge=lambda task_id: "",
+                stopped_periodic_badge=lambda task_id: "",
                 holiday_badge=lambda task_id: "",
                 request=request,
             )

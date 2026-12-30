@@ -91,6 +91,23 @@ def inject_common():
         return Markup(' <span class="task-deadline-badge" title="Fecha posterior a la fecha límite del proyecto">'
                       '⚠ límite {}</span>').format(deadline.strftime("%d-%m-%Y"))
 
+    # Tareas que fueron periódicas (tienen ejecuciones) y ya no tienen recurrencia.
+    # Se consultan solo si la página pinta tareas (primera llamada a stopped_periodic_badge).
+    stopped_cache: Dict[str, set] = {}
+
+    def stopped_periodic_badge(task_id):
+        """Pill «⟲ historial» para ver las ejecuciones de una periódica detenida."""
+        if "ids" not in stopped_cache:
+            stopped_cache["ids"] = {row["task_id"] for row in q(
+                "SELECT DISTINCT rr.task_id FROM recurring_task_runs rr JOIN tasks t ON t.id=rr.task_id "
+                "WHERE t.recurrence_rule IS NULL OR TRIM(t.recurrence_rule) = ''"
+            )}
+        if task_id not in stopped_cache["ids"]:
+            return Markup("")
+        href = url_for("task_periodic_history", task_id=task_id, next=request.full_path)
+        return Markup(' <a class="pill taglink" style="font-size:0.75rem;" href="{}" '
+                      'title="Ya no es periódica: ver sus ejecuciones anteriores">⟲ historial</a>').format(href)
+
     def start_badge(task_id):
         start = not_started().get(task_id)
         if not start:
@@ -112,6 +129,7 @@ def inject_common():
         "reminder_badge": reminder_badge,
         "start_badge": start_badge,
         "deadline_badge": deadline_badge,
+        "stopped_periodic_badge": stopped_periodic_badge,
         "deadline_label": lambda deadline: deadline_label(deadline, _today_madrid()),
         "holiday_badge": holiday_badge,
         "notification_csrf": session["notification_csrf"],

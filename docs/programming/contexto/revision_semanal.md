@@ -24,6 +24,7 @@ Las etiquetas de rol se filtran con `role_tag_filter()` (canónico + alias, vía
 ## Avisos del bloque 6
 - **Proyectos sin NextAction** (`projects_without_next_action()`): proyectos activos con tareas pendientes y ninguna con la etiqueta del rol `next_action` (o alias).
 - **Proyectos estancados** (`stalled_projects()`): proyectos activos con tareas pendientes cuya última actividad (`GREATEST` de `p.created_at` y `MAX` de `created_at`/`completed_at`/`last_completed_at` de sus tareas no borradas, archivadas incluidas) es anterior a N días. N = `stalled_project_days()` → `app.review.stalled_project_days` (14 por defecto, 1–365), editable en Admin → panel `review` (`save_review_settings`).
-- Los proyectos con aviso (sin NextAction, estancados, sin acciones) no se repiten en «Proyectos activos» (`projects_without_issues`).
+- **Proyectos con fecha límite** (`projects_deadline_alerts()`): activos con `deadline` vencida o en los próximos `DEADLINE_ALERT_DAYS` (7) días, con `days_left` y tareas pendientes.
+- Los proyectos con aviso (sin NextAction, estancados, sin acciones, fecha límite) no se repiten en «Proyectos activos» (`projects_without_issues`).
 
 Tests: `test_weekly_review.py`, `test_role_aliases.py`.

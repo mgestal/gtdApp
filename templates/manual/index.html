@@ -288,6 +288,15 @@
           <div class="hint">En el detalle de proyecto, junto a “Tareas del proyecto”, el icono <strong>⚡</strong> muestra por hover si la promoción automática de NextAction está activada o desactivada.</div>
           <div class="hint">En ese mismo bloque puedes arrastrar tareas activas para definir su orden manual; ese orden es el que usa la app cuando promociona automáticamente la siguiente NextAction.</div>
           <div class="hint"><strong>Acciones ▾ → Convertir en carpeta</strong> transforma un proyecto activo en una carpeta con el mismo nombre, en la misma ubicación, y mueve allí sus tareas. Se pierden la descripción y el tablero del proyecto.</div>
+          <div class="hint"><strong>⏰ Fecha límite</strong> (en Editar proyecto): el proyecto y el listado muestran «quedan N días» o «vencida hace N días». Si una tarea del proyecto tiene una fecha posterior, se guarda igual pero ves un aviso y la tarea lleva la marca <strong>⚠ límite</strong> en todas las vistas. La revisión semanal lista los proyectos con la fecha límite vencida o en los próximos 7 días, y el feed ICS la muestra como evento de día completo.</div>
+        </div>
+      </div>
+      <div class="list-row">
+        <div>
+          <div style="font-weight:600;">⧉ Duplicar tarea</div>
+          <div class="hint">En Editar tarea, <strong>⧉ Duplicar</strong> crea una copia de la tarea guardada en la misma carpeta o proyecto y la abre para editarla.</div>
+          <div class="hint">También puedes arrastrar una tarea con <strong>Ctrl</strong> o <strong>Alt</strong> pulsado sobre una carpeta o un proyecto (de la barra lateral o del detalle de carpeta): se crea la copia allí y la original no se mueve. Sin tecla, arrastrar mueve la tarea.</div>
+          <div class="hint">La copia queda sin completar y conserva etiquetas, fechas, hora, inicio, prioridad, recurrencia y subtareas (sin completar). Los recordatorios que ya pasaron no se copian.</div>
         </div>
       </div>
       <div class="list-row">
@@ -630,7 +639,7 @@
       <div class="list-row">
         <div>
           <div style="font-weight:600; margin-bottom:4px;">Suscribirse desde un calendario (ICS)</div>
-          <div class="hint">Con un token de <strong>Admin → Extensión de navegador (Chrome)</strong>, añade en tu calendario (Google «Desde URL», Apple, Outlook…) la dirección <code>{{ request.url_root }}api/extension/calendar.ics?token=TU_TOKEN</code>. Muestra en solo lectura las tareas pendientes con fecha (las periódicas, con su próxima fecha): con hora como eventos de 30 minutos y sin hora como eventos de día completo. Quien tenga la URL ve las tareas; si se filtra, revoca el token.</div>
+          <div class="hint">Con un token de <strong>Admin → Extensión de navegador (Chrome)</strong>, añade en tu calendario (Google «Desde URL», Apple, Outlook…) la dirección <code>{{ request.url_root }}api/extension/calendar.ics?token=TU_TOKEN</code>. Muestra en solo lectura las tareas pendientes con fecha (las periódicas, con su próxima fecha) y las fechas límite de los proyectos activos: con hora como eventos de 30 minutos y sin hora como eventos de día completo. Quien tenga la URL ve las tareas; si se filtra, revoca el token.</div>
         </div>
       </div>
     </div>

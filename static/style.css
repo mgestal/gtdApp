@@ -534,6 +534,10 @@ code{
   border-color: #f1c3c3;
   background: #fff2f2;
 }
+.flash-warning{
+  border-color: #f0d9a8;
+  background: #fff9ec;
+}
 
 .empty{
   padding: 18px 14px;
@@ -2160,6 +2164,19 @@ hr{
 }
 
 /* Fecha de inicio futura: «empieza el dd-mm» y la fila (la más interna) atenuada */
+/* Tarea con fecha posterior a la fecha límite de su proyecto */
+.task-deadline-badge {
+  font-size: 0.75rem;
+  white-space: nowrap;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid #f0d9a8;
+  background: #fff9ec;
+  color: #8a5a00;
+  font-style: normal;
+}
+.project-deadline { white-space: nowrap; }
+
 .task-start-badge {
   font-size: 0.75rem;
   white-space: nowrap;

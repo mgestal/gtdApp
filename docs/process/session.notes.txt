@@ -5,6 +5,8 @@ Lee las reglas en el Playbook, sección «Registros de sesión»: process.playbo
 
 NEXT
 ----
+- Abrir en el servidor Editar tarea (⧉ Duplicar), un proyecto con fecha límite y la revisión semanal para comprobar F0006 y F0007 con sesión.
+- I0006: decidir cómo evitar que las migraciones se apliquen solas.
 - Decidir si se hace commit de la corrección de fechas sin año.
 - Las métricas de flujo (task_events) necesitan unas semanas de historial.
 
@@ -14,6 +16,7 @@ BLOCK
 
 LAST
 ----
+- 2026-12-30: duplicar tarea (F0006) y fecha límite de proyecto (F0007, migración 0009 aplicada sola: I0006). 420 tests OK; app recargada, commit y push en main.
 - 2026-12-24: fechas sin año ya pasadas → año siguiente (parse_due_token).
 - 2026-12-24: bloque «Historial» en Editar tarea (gtd/task_history.py).
 - 2026-12-24: dashboard con puntualidad de periódicas (sección «Periódicas») y balance semanal de puntuales (F0005).

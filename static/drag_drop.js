@@ -1,5 +1,5 @@
 // Arrastrar y soltar: etiquetas sobre tareas, quitar etiquetas y mover tareas/proyectos/carpetas
-// a la barra lateral. URLs en window.GTD_CONFIG.urls (base.html). Expone window.gtdDnd para tests.
+// a la barra lateral (con Ctrl o Alt, la tarea se duplica en el destino). URLs en window.GTD_CONFIG.urls (base.html). Expone window.gtdDnd para tests.
 (function () {
   const CONFIG = window.GTD_CONFIG || {};
   const URLS = CONFIG.urls || {};
@@ -98,6 +98,9 @@
 
   (function initSidebarDnd(){
     const taskMoveUrlBase = URLS.task_move;
+    const taskDuplicateUrlBase = URLS.task_duplicate;
+    // Arrastrar una tarea con Ctrl o Alt (o ambas) la duplica en el destino en vez de moverla.
+    const wantsCopy = (ev, payload) => !!(payload && payload.kind === 'task' && ev && (ev.ctrlKey || ev.altKey));
     const projectMoveUrlBase = URLS.project_move;
     const folderMoveUrlBase = URLS.folder_move;
     let dragPayload = null;
@@ -161,7 +164,7 @@
         const id = Number(el.getAttribute('data-task-id'));
         if (!Number.isFinite(id)) return;
         dragPayload = { kind: 'task', id };
-        ev.dataTransfer.effectAllowed = 'move';
+        ev.dataTransfer.effectAllowed = 'copyMove';
         ev.dataTransfer.setData('text/plain', `task:${id}`);
         el.classList.add('dnd-dragging');
       });
@@ -234,7 +237,7 @@
         if (dropType === 'folder' && el.classList.contains('tree-head')) maybeExpandFolder(el);
         if (!targetAccepts(dropType, dragPayload, targetId)) return;
         ev.preventDefault();
-        ev.dataTransfer.dropEffect = 'move';
+        ev.dataTransfer.dropEffect = wantsCopy(ev, dragPayload) ? 'copy' : 'move';
         el.classList.add('dnd-drop-active');
       });
 
@@ -258,13 +261,23 @@
         const live = window.gtdLive;
         const payload = dragPayload;
         try {
-          if (payload.kind === 'task') {
+          if (wantsCopy(ev, payload)) {
+            const data = await postJson(taskDuplicateUrlBase.replace('/0/', `/${payload.id}/`), {
+              target_type: dropType,
+              target_id: targetId,
+            });
+            live.setCounts(data.counts);
+            if (data.warning) window.alert(data.warning);
+            // La copia solo se ve sin recargar si cae fuera de esta vista.
+            if (live.taskStillFits(dropType, targetId)) live.reload();
+          } else if (payload.kind === 'task') {
             const data = await postJson(taskMoveUrlBase.replace('/0/', `/${payload.id}/`), {
               target_type: dropType,
               target_id: targetId,
             });
             if (!live.taskStillFits(dropType, targetId)) live.removeTask(payload.id);
             live.setCounts(data.counts);
+            if (data.warning) window.alert(data.warning);
           } else if (payload.kind === 'project') {
             await postJson(projectMoveUrlBase.replace('/0/', `/${payload.id}/`), {
               folder_id: targetId,
@@ -282,7 +295,7 @@
             if (!live.moveFolderInTree(payload.id, targetId)) live.reload();
           }
         } catch (err) {
-          window.alert(err && err.message ? err.message : 'Error al mover');
+          window.alert(err && err.message ? err.message : (wantsCopy(ev, payload) ? 'Error al duplicar' : 'Error al mover'));
         }
       });
     });

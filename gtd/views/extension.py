@@ -285,7 +285,8 @@ def api_extension_add_page_task():
 @app.route("/api/extension/calendar.ics")
 @require_api_token
 def api_extension_calendar_ics():
-    """Feed ICS de solo lectura: tareas pendientes con fecha efectiva (periódicas: solo la próxima).
+    """Feed ICS de solo lectura: tareas pendientes con fecha efectiva (periódicas: solo la próxima)
+    y fechas límite de los proyectos activos.
 
     Para suscribirse desde un calendario: ``/api/extension/calendar.ics?token=<token API>``.
     """
@@ -297,8 +298,14 @@ def api_extension_calendar_ics():
         f"AND ({effective_due_expr}) IS NOT NULL "
         "ORDER BY due_date, t.due_time, t.id"
     )
+    deadlines = q(
+        "SELECT id, name, deadline FROM projects "
+        "WHERE deadline IS NOT NULL AND archived=0 AND deleted_at IS NULL ORDER BY deadline, id"
+    )
     body = build_ics(rows, datetime.now(timezone.utc),
-                     task_url=lambda t: url_for("task_edit", task_id=t["id"], _external=True))
+                     task_url=lambda t: url_for("task_edit", task_id=t["id"], _external=True),
+                     deadlines=deadlines or [],
+                     project_url=lambda p: url_for("project_detail", project_id=p["id"], _external=True))
     resp = make_response(body)
     resp.mimetype = "text/calendar"
     resp.headers["Content-Disposition"] = 'inline; filename="gtd.ics"'

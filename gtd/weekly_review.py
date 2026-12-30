@@ -150,6 +150,29 @@ def projects_without_next_action() -> List[Dict[str, Any]]:
     ) or []
 
 
+DEADLINE_ALERT_DAYS = 7
+
+
+def projects_deadline_alerts(today: date, days: int = DEADLINE_ALERT_DAYS) -> List[Dict[str, Any]]:
+    """Proyectos activos con fecha límite vencida o en los próximos ``days`` días.
+
+    Cada fila lleva ``deadline``, ``pending`` (tareas abiertas) y ``days_left`` (negativo si venció).
+    """
+    rows = q(
+        "SELECT p.id, p.name, f.name AS folder_name, p.deadline, "
+        "(SELECT COUNT(*) FROM tasks t WHERE t.project_id=p.id AND t.completed_at IS NULL "
+        "AND t.archived=0 AND t.deleted_at IS NULL) AS pending "
+        "FROM projects p LEFT JOIN folders f ON f.id=p.folder_id "
+        "WHERE p.archived=0 AND p.deleted_at IS NULL AND p.deadline IS NOT NULL AND p.deadline <= %s "
+        "ORDER BY p.deadline, p.name",
+        (today + timedelta(days=days),),
+    ) or []
+    for row in rows:
+        row["pending"] = int(row.get("pending") or 0)
+        row["days_left"] = (row["deadline"] - today).days
+    return rows
+
+
 def stalled_project_days() -> int:
     return cfg_int(STALLED_PROJECT_DAYS_PATH, STALLED_PROJECT_DAYS_DEFAULT, 1, STALLED_PROJECT_DAYS_MAX)
 

@@ -15,6 +15,7 @@ Módulos por capas (cada uno solo importa de los anteriores):
 - ``gtd.filter_expr``: Expresiones de filtros guardados: tokenizador, parser y compilación a SQL.
 - ``gtd.kanban_board``: Lógica del Kanban global y de los tableros por proyecto (sin rutas).
 - ``gtd.recurrence``: Tareas periódicas: RRULE básico, siguiente fecha y registro de ejecuciones.
+- ``gtd.deadlines``: Fecha límite de proyecto: textos, avisos y tareas con fecha posterior (no bloquea).
 - ``gtd.gmail``: Integración con Gmail: rutas de credenciales, OAuth de admin y control de correos importados.
 - ``gtd.calendar_sync``: Sincronización bidireccional de tareas con Google Calendar (push, pull, conflictos, autosync).
 - ``gtd.common``: Consultas compartidas por varias vistas: árbol de carpetas, etiquetas por tarea, subtareas, permisos admin.

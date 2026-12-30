@@ -106,6 +106,7 @@ CREATE TABLE IF NOT EXISTS `projects` (
   `folder_id` int(11) DEFAULT NULL,
   `name` varchar(255) NOT NULL,
   `description` text DEFAULT NULL,
+  `deadline` date DEFAULT NULL,
   `archived` tinyint(1) NOT NULL DEFAULT 0,
   `archived_at` datetime DEFAULT NULL,
   `deleted_at` datetime DEFAULT NULL,
@@ -369,7 +370,8 @@ INSERT IGNORE INTO `schema_migrations` (`version`, `name`) VALUES
 ('0005','borrar_notificaciones'),
 ('0006','fecha_inicio'),
 ('0007','eliminar_columnas_tablero_heredadas'),
-('0008','registro_eventos_tareas');
+('0008','registro_eventos_tareas'),
+('0009','fecha_limite_proyectos');
 
 -- Triggers de task_events (migrations/0008_registro_eventos_tareas.py, constante TRIGGERS).
 DROP TRIGGER IF EXISTS `trg_task_events_tasks_ai`;

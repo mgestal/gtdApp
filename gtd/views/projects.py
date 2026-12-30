@@ -5,6 +5,7 @@ import csv
 import io
 import json
 import re
+from datetime import datetime
 from xml.etree import ElementTree as ET
 
 from flask import abort, flash, jsonify, redirect, render_template, request, send_file, url_for
@@ -28,6 +29,7 @@ from gtd.kanban_board import (
     DEFAULT_PROJECT_BOARD_COLUMNS,
 )
 from gtd.recurrence import recurring_effective_due_sql
+from gtd.deadlines import project_tasks_after
 from gtd.common import build_folder_breadcrumb, load_tags_map, subdb
 from gtd.context import inject_sidebar_counts
 
@@ -92,7 +94,7 @@ def projects():
         offset = (page - 1) * per_page
 
     rows = q(
-        "SELECT p.id, p.name, p.description, p.archived, p.folder_id, f.name AS folder_name "
+        "SELECT p.id, p.name, p.description, p.deadline, p.archived, p.folder_id, f.name AS folder_name "
         "FROM projects p "
         "LEFT JOIN folders f ON f.id=p.folder_id "
         f"{where_sql} "
@@ -118,7 +120,7 @@ def projects():
 
 @app.route("/projects/<int:project_id>")
 def project_detail(project_id: int):
-    project = q1("SELECT id, name, description, archived, archived_at, folder_id, auto_promote_nextaction, board_visible, board_columns FROM projects WHERE id=%s", (project_id,))
+    project = q1("SELECT id, name, description, deadline, archived, archived_at, folder_id, auto_promote_nextaction, board_visible, board_columns FROM projects WHERE id=%s", (project_id,))
     if not project:
         abort(404)
     recurring_due_join, effective_due_expr = recurring_effective_due_sql("t")
@@ -318,7 +320,7 @@ def api_project_board_task_status(project_id: int, task_id: int):
 
 @app.route("/projects/<int:project_id>/edit", methods=["GET", "POST"])
 def project_edit(project_id: int):
-    proj = q1("SELECT id, name, description, folder_id, archived, auto_promote_nextaction FROM projects WHERE id=%s", (project_id,))
+    proj = q1("SELECT id, name, description, deadline, folder_id, archived, auto_promote_nextaction FROM projects WHERE id=%s", (project_id,))
     if not proj:
         abort(404)
 
@@ -332,6 +334,12 @@ def project_edit(project_id: int):
         # El checkbox envía "1" si está marcado, nada si no → guardar explícitamente 1 o 0
         auto_promote_raw = request.form.get("auto_promote_nextaction")
         auto_promote = 1 if auto_promote_raw == "1" else 0
+        deadline_raw = (request.form.get("deadline") or "").strip()
+        try:
+            deadline = datetime.strptime(deadline_raw, "%Y-%m-%d").date() if deadline_raw else None
+        except ValueError:
+            flash("Fecha límite inválida.", "error")
+            return redirect(url_for("project_edit", project_id=project_id))
 
         if not name:
             flash("El nombre del proyecto es obligatorio.", "error")
@@ -339,11 +347,15 @@ def project_edit(project_id: int):
 
         try:
             exec_sql(
-                "UPDATE projects SET name=%s, description=%s, folder_id=%s, auto_promote_nextaction=%s, updated_at=NOW() WHERE id=%s",
-                (name, desc, folder_id, auto_promote, project_id),
+                "UPDATE projects SET name=%s, description=%s, deadline=%s, folder_id=%s, auto_promote_nextaction=%s, updated_at=NOW() WHERE id=%s",
+                (name, desc, deadline, folder_id, auto_promote, project_id),
             )
             commit()
             flash("Proyecto actualizado.", "ok")
+            late = project_tasks_after(project_id, deadline) if deadline else 0
+            if late:
+                flash(f"{late} tarea{'' if late == 1 else 's'} del proyecto tiene{'' if late == 1 else 'n'} fecha "
+                      f"posterior a la fecha límite ({deadline:%d-%m-%Y}). Están marcadas con ⚠.", "warning")
             return redirect(url_for("project_detail", project_id=project_id))
 
         except Exception as e:

@@ -60,6 +60,10 @@ Fecha que se compara con hoy. En una periódica es la próxima fecha de su últi
 
 Día en que empieza una tarea. Antes de ese día, la tarea se ve atenuada con «empieza el dd-mm». No se oculta.
 
+### Duplicar tarea
+
+Crear una copia abierta de una tarea con sus etiquetas, fechas, subtareas (sin completar), recurrencia y recordatorios futuros. Se hace con «⧉ Duplicar» en Editar tarea o arrastrando la tarea con Ctrl o Alt sobre una carpeta o proyecto.
+
 ### Festivo
 
 Día nacional o autonómico (de Nager.Date, según el país y la comunidad configurados) o día añadido a mano en Admin. `cada laboral` lo salta y la tarea que vence en él lleva la marca «festivo».
@@ -81,6 +85,12 @@ Función especial de una etiqueta o carpeta (NextAction, EnEspera, Agenda, Somet
 ### Canónico / alias
 
 El nombre canónico es el primer nombre de un rol: la app lo crea y lo asigna. Los alias son otros nombres que la app también reconoce.
+
+### Fecha límite de proyecto
+
+Día en que debe terminar un proyecto (`projects.deadline`). No bloquea nada: una tarea del proyecto con fecha efectiva posterior se guarda, avisa y lleva la marca «⚠ límite dd-mm-aaaa».
+
+Ejemplo: proyecto «Web» con fecha límite 10-01-2027 y una tarea del 15-01-2027.
 
 ### Proyecto activo
 

@@ -57,16 +57,33 @@ def _event(task: Dict[str, Any], stamp: str, task_url: Optional[Callable[[Dict[s
     return lines
 
 
-def build_ics(tasks: Iterable[Dict[str, Any]], now: datetime,
-              task_url: Optional[Callable[[Dict[str, Any]], str]] = None) -> str:
-    """Calendario con un evento por tarea (``due_date`` = fecha efectiva).
+def _deadline_event(project: Dict[str, Any], stamp: str,
+                    project_url: Optional[Callable[[Dict[str, Any]], str]]) -> List[str]:
+    day: date = project["deadline"]
+    lines = ["BEGIN:VEVENT", f"UID:project-{project['id']}-deadline@gtdapp", f"DTSTAMP:{stamp}",
+             f"DTSTART;VALUE=DATE:{day:%Y%m%d}", f"DTEND;VALUE=DATE:{day + timedelta(days=1):%Y%m%d}",
+             "SUMMARY:" + _escape(f"Fecha límite: {project.get('name') or ''}")]
+    if project_url:
+        lines.append("URL:" + project_url(project))
+    lines.append("END:VEVENT")
+    return lines
 
-    Sin hora → evento de día completo; con hora (Europe/Madrid) → 30 min, en UTC.
+
+def build_ics(tasks: Iterable[Dict[str, Any]], now: datetime,
+              task_url: Optional[Callable[[Dict[str, Any]], str]] = None,
+              deadlines: Iterable[Dict[str, Any]] = (),
+              project_url: Optional[Callable[[Dict[str, Any]], str]] = None) -> str:
+    """Calendario con un evento por tarea (``due_date`` = fecha efectiva) y por fecha límite de proyecto.
+
+    Tarea sin hora → evento de día completo; con hora (Europe/Madrid) → 30 min, en UTC.
+    Fecha límite (``deadlines``: id, name, deadline) → evento de día completo.
     """
     stamp = _utc(now)
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//GTD App//Tareas//ES",
              "CALSCALE:GREGORIAN", "X-WR-CALNAME:GTD App"]
     for task in tasks:
         lines += _event(task, stamp, task_url)
+    for project in deadlines:
+        lines += _deadline_event(project, stamp, project_url)
     lines.append("END:VCALENDAR")
     return "".join(part + "\r\n" for line in lines for part in _fold(line))

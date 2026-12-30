@@ -24,6 +24,7 @@ from gtd.filter_expr import (
 )
 from gtd.recurrence import recurring_effective_due_sql
 from gtd.common import load_folder_tree, periodic_occurrences_badge
+from gtd.deadlines import deadline_label, tasks_past_deadline
 
 
 @app.context_processor
@@ -78,6 +79,18 @@ def inject_common():
             return Markup("")
         return Markup(' <span class="task-holiday-badge" title="Vence en festivo: {}">festivo</span>').format(name)
 
+    past_deadline_cache: Dict[str, Dict[int, Any]] = {}
+
+    def deadline_badge(task_id):
+        """⚠ si la tarea abierta tiene fecha posterior a la fecha límite de su proyecto."""
+        if "rows" not in past_deadline_cache:
+            past_deadline_cache["rows"] = tasks_past_deadline()
+        deadline = past_deadline_cache["rows"].get(task_id)
+        if not deadline:
+            return Markup("")
+        return Markup(' <span class="task-deadline-badge" title="Fecha posterior a la fecha límite del proyecto">'
+                      '⚠ límite {}</span>').format(deadline.strftime("%d-%m-%Y"))
+
     def start_badge(task_id):
         start = not_started().get(task_id)
         if not start:
@@ -98,6 +111,8 @@ def inject_common():
         "periodic_occurrences_badge": periodic_occurrences_badge,
         "reminder_badge": reminder_badge,
         "start_badge": start_badge,
+        "deadline_badge": deadline_badge,
+        "deadline_label": lambda deadline: deadline_label(deadline, _today_madrid()),
         "holiday_badge": holiday_badge,
         "notification_csrf": session["notification_csrf"],
         # Nombres canónicos de los roles GTD (ver gtd_roles.py), p.ej. {{ R_TAG.next_action }}

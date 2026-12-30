@@ -99,6 +99,11 @@
       <div class="row">
         <button class="btn btn-primary">Guardar</button>
         <a class="btn btn-soft" href="{{ next_url }}">Cancelar</a>
+        {% if not task.deleted_at %}
+          <button class="btn btn-soft" type="submit" formnovalidate
+                  formaction="{{ url_for('task_duplicate', task_id=task.id) }}"
+                  title="Crea una copia de la tarea guardada (los cambios sin guardar no se copian) y la abre para editarla. También: arrastra la tarea con Ctrl o Alt sobre una carpeta o proyecto.">⧉ Duplicar</button>
+        {% endif %}
       </div>
     </form>
   </div>

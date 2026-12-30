@@ -44,6 +44,8 @@ La documentación sigue el método [AIDD](https://github.com/AIDDlabs/AIDDbook).
 - Revisión semanal con estado: los bloques revisados se guardan (se puede retomar), «Terminar revisión» registra la fecha y se avisa de los proyectos sin NextAction y de los proyectos estancados (sin crear ni completar tareas en N días, 14 por defecto, configurable en Admin → Revisión semanal)
 - Procesar Inbox: acción «Convertir en proyecto» (tecla `j`) que crea el proyecto con los primeros pasos escritos (uno por línea) y marca el primero como NextAction
 - Editar tarea: bloque «💼 Convertir en proyecto» que hace lo mismo con cualquier tarea abierta (nombre del proyecto, carpeta y primeros pasos) y abre el proyecto creado
+- Duplicar tarea: botón «⧉ Duplicar» en Editar tarea, o arrastrar la tarea con **Ctrl** o **Alt** sobre una carpeta o proyecto. La copia queda abierta con etiquetas, fechas, subtareas (sin completar), recurrencia y los recordatorios que aún no han llegado
+- Fecha límite de proyecto (Editar proyecto): las tareas con fecha posterior se guardan pero avisan y llevan la marca «⚠ límite»; el proyecto, el listado, la revisión semanal (vencidas o en 7 días) y el feed ICS la muestran
 - Procesar Inbox: destino en dos desplegables (carpeta/proyecto) y botón «＋» para crear una carpeta o un proyecto sin salir del procesado
 - La revisión semanal reconoce también los alias configurados en Admin para cada etiqueta GTD (p.ej. `EnEspera, WaitingFor`)
 - Convertir una carpeta en proyecto (si no contiene subcarpetas ni proyectos) y un proyecto activo en carpeta, desde el menú Acciones de su detalle
@@ -150,6 +152,7 @@ prioridad:alta & !done
 - URL: `https://<servidor>/<app>/api/extension/calendar.ics?token=<token API>` (el token se genera en Admin → Extensión de navegador (Chrome), el mismo que usa la extensión).
 - Se suscribe desde cualquier calendario (Google Calendar «Desde URL», Apple Calendar, Thunderbird, Outlook…).
 - Incluye las tareas pendientes con fecha (no completadas, archivadas ni en la papelera); las periódicas, solo con su próxima fecha.
+- Incluye también la fecha límite de cada proyecto activo como evento de día completo («Fecha límite: <proyecto>»).
 - Con hora → evento de 30 minutos; sin hora → evento de día completo. Cada evento enlaza a Editar tarea.
 - Cualquiera que tenga la URL ve las tareas: revoca el token en ese mismo panel si se filtra.
 

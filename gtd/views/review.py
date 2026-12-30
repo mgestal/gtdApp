@@ -5,6 +5,7 @@ from typing import Any, Tuple
 
 from flask import flash, jsonify, redirect, render_template, request, url_for
 
+from gtd.utils import _today_madrid
 from gtd.core import app
 from gtd.db import commit, q, rollback
 from gtd.roles import (
@@ -25,6 +26,8 @@ from gtd.weekly_review import (
     projects_without_next_action,
     stalled_project_days,
     stalled_projects,
+    projects_deadline_alerts,
+    DEADLINE_ALERT_DAYS,
     set_block,
 )
 
@@ -339,8 +342,9 @@ def review():
     projects_no_next_action = projects_without_next_action()
     stalled_days = stalled_project_days()
     projects_stalled = stalled_projects(stalled_days)
+    deadline_projects = projects_deadline_alerts(_today_madrid())
     active_projects_other = projects_without_issues(
-        active_projects_other, projects_no_next_action, projects_stalled, empty_projects
+        active_projects_other, projects_no_next_action, projects_stalled, empty_projects, deadline_projects
     )
 
     # 7) ADTV / SomeTime
@@ -472,6 +476,8 @@ def review():
         review_state=load_state(),
         projects_without_next_action=projects_no_next_action,
         stalled_projects=projects_stalled,
+        deadline_projects=deadline_projects,
+        deadline_alert_days=DEADLINE_ALERT_DAYS,
         stalled_days=stalled_days,
     )
 

@@ -9,13 +9,36 @@
 <!-- After the fix passes verification, record the fix and the checks in the daily log. -->
 <!-- Then remove the row and the section. -->
 
-Siguiente ID: I0006
+Siguiente ID: I0007
 
 ## Índice
 
 | ID | Encontrado | Tipo | Problema |
 |---|---|---|---|
 | I0001 | 2026-12-15 00:00 | implementation | [Bot de Telegram con parser y rol propios](#i0001-bot-de-telegram-con-parser-y-rol-propios) |
+| I0006 | 2026-12-30 12:45 | process | [Las migraciones se aplican solas al crear el fichero](#i0006-las-migraciones-se-aplican-solas-al-crear-el-fichero) |
+
+## I0006 Las migraciones se aplican solas al crear el fichero
+
+- Encontrado: 2026-12-30 12:45
+- Tipo: process
+- Referencias: F0007
+
+### Problema
+
+La migración 0009 se aplicó a la BD real a las 12:45:05, 2,5 minutos después de crear `migrations/0009_fecha_limite_proyectos.py` y sin aprobación del propietario. Pasó lo mismo con la 0006. El cambio (una columna `projects.deadline` que admite NULL) es inocuo.
+
+### Esperado
+
+Ninguna migración llega a la BD real sin aprobación (regla de AGENTS.md).
+
+### Causa
+
+La app sirve el código del árbol de trabajo. Cada proceso nuevo de Apache ejecuta `ensure_schema_updates()` en su primera petición y aplica todo lo que hay en `migrations/`.
+
+### Propuesta
+
+Escribir la migración fuera de `migrations/` hasta tener la aprobación (como se hizo con la 0008), o que la app solo aplique migraciones si `app.auto_migrate` está activo y desplegar con `migrate.py up`.
 
 ## I0001 Bot de Telegram con parser y rol propios
 

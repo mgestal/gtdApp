@@ -42,6 +42,11 @@
       <label class="label">Descripción</label>
       <textarea class="input" name="description" rows="4">{% if project.description %}{{ project.description }}{% endif %}</textarea>
 
+      <label class="label" for="projectDeadline">Fecha límite (opcional)</label>
+      <input class="input" type="date" id="projectDeadline" name="deadline"
+             value="{% if project.deadline %}{{ project.deadline }}{% endif %}">
+      <div class="hint">Las tareas con fecha posterior se guardan igual, pero avisan y se marcan con ⚠.</div>
+
       <label class="label">Carpeta</label>
       <select class="input" name="folder_id">
         <option value="">(sin carpeta)</option>

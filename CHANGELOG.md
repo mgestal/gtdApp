@@ -17,6 +17,8 @@ El proyecto aún no publica versiones numeradas. Las entradas se agrupan por fec
 - Dashboard: sección **Periódicas** con la puntualidad del periodo (ejecuciones a tiempo, retraso medio y variación en puntos) y las periódicas menos puntuales con su racha.
 - Dashboard: **balance semanal** de tareas puntuales creadas frente a cerradas, junto a la tasa de cierre.
 - Editar tarea: bloque **🕘 Historial** con altas, movimientos, cambios de fecha, completar/reabrir y ejecuciones de periódicas.
+- Duplicar tarea: botón **⧉ Duplicar** en Editar tarea y arrastre con **Ctrl o Alt** sobre una carpeta o proyecto. La copia queda abierta, con etiquetas, fechas, subtareas, recurrencia y los recordatorios que aún no han llegado.
+- Fecha límite de proyecto (migración 0009): se fija en Editar proyecto. Las tareas con fecha posterior se guardan, avisan y llevan la marca **⚠ límite**. Aparece en el proyecto, en el listado, en la revisión semanal (vencidas o en 7 días) y en el feed ICS.
 
 ### Cambiado
 

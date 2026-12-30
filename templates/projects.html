@@ -118,6 +118,7 @@
 
             <div class="muted" style="font-size:12px; margin-top:2px;">
               {% if p.folder_name %}📁 {{ p.folder_name }}{% else %}Sin carpeta{% endif %}
+              {% if p.deadline and not p.archived %} · <span class="project-deadline">⏰ {{ p.deadline.strftime('%d-%m-%Y') }} · {{ deadline_label(p.deadline) }}</span>{% endif %}
             </div>
 
             {% if p.description %}

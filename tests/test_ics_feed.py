@@ -86,7 +86,8 @@ class FeedRouteTests(unittest.TestCase):
         rows = [task(), task(id=13, title="Reunión", due_time=timedelta(hours=9))]
         with patch_all("q1", return_value={"user_id": 1, "active": 1}), \
              patch_all("exec_sql"), patch_all("commit"), \
-             patch_all("q", return_value=rows) as q:
+             patch_all("q", side_effect=lambda sql, params=(): (
+                 [{"id": 3, "name": "Web", "deadline": date(2027, 1, 10)}] if "FROM projects" in sql else rows)) as q:
             resp = self.client.get("/api/extension/calendar.ics?token=bueno")
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.mimetype, "text/calendar")
@@ -94,9 +95,15 @@ class FeedRouteTests(unittest.TestCase):
         self.assertIn("SUMMARY:Llamar", body)
         self.assertIn("SUMMARY:Reunión", body)
         self.assertIn("/tasks/12/edit", body.replace("\r\n ", ""))
-        sql = q.call_args.args[0]
+        sql = next(c.args[0] for c in q.call_args_list if "FROM tasks" in c.args[0])
         for fragment in ("completed_at IS NULL", "deleted_at IS NULL", "archived=0", "recurring_task_runs"):
             self.assertIn(fragment, sql)
+        # Fecha límite de proyectos activos como evento de día completo
+        projects_sql = next(c.args[0] for c in q.call_args_list if "FROM projects" in c.args[0])
+        for fragment in ("deadline IS NOT NULL", "archived=0", "deleted_at IS NULL"):
+            self.assertIn(fragment, projects_sql)
+        self.assertIn("SUMMARY:Fecha límite: Web", body)
+        self.assertIn("/projects/3", body.replace("\r\n ", ""))
 
 
 if __name__ == "__main__":

@@ -25,7 +25,7 @@ Visión general de GTD App para que un LLM entienda su estructura, reglas de neg
 9. **Fechas de tareas**: usar la fecha efectiva (`recurring_effective_due_sql()`) al comparar con hoy, no `due_date` a secas. Hoy = `_today_madrid()`.
 10. **Capas**: un módulo de `gtd/` solo importa de los anteriores (orden en `gtd/__init__.py`); las vistas no se importan entre sí.
 11. **Subtareas**: no redefinir `toggleSubtasks` en plantillas (vive en `static/subtasks_toggle.js`).
-12. **Filas de tareas**: junto al título, `{{ reminder_badge(t.id) }}{{ start_badge(t.id) }}{{ holiday_badge(t.id) }}` (lo comprueba `tests/test_start_date.py`).
+12. **Filas de tareas**: junto al título, `{{ reminder_badge(t.id) }}{{ start_badge(t.id) }}{{ deadline_badge(t.id) }}{{ holiday_badge(t.id) }}` (lo comprueban `tests/test_start_date.py` y `tests/test_project_deadline.py`).
 13. **Tests con `test_client`**: parchear `ensure_schema_updates` y `maybe_run_calendar_autosync` (y `q`/`q1`); si no, el `before_request` intenta migrar la BD real.
 
 ---
@@ -45,6 +45,7 @@ Visión general de GTD App para que un LLM entienda su estructura, reglas de neg
 | **Proyecto estancado** | Activo, con pendientes y sin actividad en N días (`stalled_projects()`) |
 | **Vencida** | Pendiente con fecha efectiva < hoy |
 | **Fecha de inicio** | `start_date`: antes de ella la tarea es «no empezada»; se muestra atenuada con «empieza el dd-mm» en todas las vistas (no se oculta) |
+| **Fecha límite de proyecto** | `projects.deadline`: no bloquea; la tarea abierta con fecha efectiva posterior avisa al guardar (flash `warning`) y lleva «⚠ límite dd-mm-aaaa» (`gtd/deadlines.py`) |
 | **Archivada / en papelera** | `archived=1` / `deleted_at` no nulo (borrar también pone `archived=1` y guarda el valor anterior en `deleted_prev_archived`) |
 | **Subcard** | Agrupación del Kanban global por carpeta raíz o etiqueta |
 
@@ -75,6 +76,7 @@ Visión general de GTD App para que un LLM entienda su estructura, reglas de neg
 │   ├── holidays.py             #   festivos: caché de Nager.Date + fechas manuales (sin BD)
 │   ├── utils.py                #   utilidades puras (fechas, paginación, safe_next_url, normalize_*, format_hhmm, nth_weekday_of_month)
 │   ├── ics.py                  #   feed iCalendar (build_ics), sin BD
+│   ├── deadlines.py            #   fecha límite de proyecto: deadline_label, deadline_warning, tasks_past_deadline
 │   ├── core.py                 #   objeto Flask `app` + filtro Jinja linkify_title
 │   ├── db.py                   #   get_db_conn, db, q, q1, exec_sql, commit, rollback
 │   ├── schema.py               #   runner de migraciones versionadas
@@ -173,7 +175,7 @@ Visión general de GTD App para que un LLM entienda su estructura, reglas de neg
 
 | Tabla | Descripción | Claves principales |
 |-------|-------------|-------------------|
-| `projects` | Proyectos (con tablero Kanban opcional) | `id`, `folder_id`, `name`, `archived`, `board_columns` (JSON), `auto_promote_nextaction` (NULL = config global) |
+| `projects` | Proyectos (con tablero Kanban opcional) | `id`, `folder_id`, `name`, `archived`, `board_columns` (JSON), `auto_promote_nextaction` (NULL = config global), `deadline` (fecha límite, migración 0009) |
 | `folders` | Carpetas jerárquicas | `id`, `parent_id`, `name` |
 | `tags` / `TagsType` | Etiquetas y sus tipos | `id`, `name`, `type_id` |
 | `task_tags` | N:M tareas-etiquetas | `task_id`, `tag_id` |
@@ -207,6 +209,7 @@ Relaciones: `tasks.project_id`, `tasks.folder_id`, `projects.folder_id` → SET 
 | `0006_fecha_inicio` | `tasks.start_date` + índice `idx_tasks_start_date` |
 | `0007_eliminar_columnas_tablero_heredadas` | Borra `tasks.board_col` y `tasks.board_order` (sin uso) |
 | `0008_registro_eventos_tareas` | Tabla `task_events` + triggers `trg_task_events_tasks_ai`, `trg_task_events_tasks_au`, `trg_task_events_runs_ai` |
+| `0009_fecha_limite_proyectos` | `projects.deadline` |
 
 Se aplican las pendientes en la primera petición de cada proceso (con `GET_LOCK`) o con `migrate.py up`. Para instalaciones nuevas basta `sql/esquema.sql`: crea el esquema completo y marca todas las migraciones como aplicadas. **Al añadir una migración, regenera `sql/esquema.sql`** (instrucciones en su cabecera; lo comprueba `tests/test_schema_sql.py`).
 
@@ -239,6 +242,7 @@ Los escriben triggers de BD (`migrations/0008_registro_eventos_tareas.py`), así
 - **Creación rápida** (`/tasks/create`, `/tasks/quick_add`) con el parser de entrada rápida (sintaxis en §6).
 - **Edición completa** (`/tasks/<id>/edit`). El título admite los mismos tokens que la entrada rápida (recurrencia, `>inicio`, `*fecha`, hora, etiquetas…); los campos del formulario prevalecen.
 - **Festivos** (`gtd/holidays.py`): nacionales y autonómicos de Nager.Date (país y comunidad en `app.holidays`, por defecto `ES`/`ES-GA`) más fechas manuales (`app.holidays.extra`). `is_holiday()`/`holiday_name()`/`holidays_between()` **solo leen la caché** `instance/holidays.json` (nunca la red); la descargan `refresh_holidays()` (Admin → Festivos) y `ensure_cached([año, año+1])` (`send_reminders.py`, cron). Escritura atómica (la escriben www-data y el cron). `holiday_badge(task_id)` (`inject_common`, perezoso) pinta `.task-holiday-badge` «festivo» si la fecha efectiva de una tarea abierta es un festivo del próximo año.
+- **Duplicar** (`duplicate_task()` en `gtd/tasks_ops.py`, rutas `task_duplicate` y `api_task_duplicate`): copia abierta con título, notas, ubicación, fecha (en periódicas la efectiva, `effective_recurrence_base_due`), hora, inicio, prioridad, recurrencia, etiquetas, subtareas sin completar y solo los recordatorios futuros (`reminders.scheduled_at` > ahora; uno pasado lo enviaría el worker en el acto). No copia ejecuciones, vínculo de Calendar ni historial; el trigger registra el alta. Editar tarea: botón «⧉ Duplicar» (`formaction`, duplica lo guardado) que abre la copia.
 - **Fecha de inicio** (`start_date`): token `>fecha` o campo en Editar tarea. `start_badge(task_id)` (`inject_common`, junto a `reminder_badge` en todas las filas) pinta `.task-start-badge` «empieza el dd-mm» si la tarea abierta empieza después de hoy; la consulta es perezosa (solo si la página pinta tareas). La fila más interna (`tr`, `li`, `.kanban-card`) que la contiene se atenúa por CSS (`:has`). No filtra ninguna vista ni afecta a contadores ni a periódicas.
 - **Subtareas**: `subtasks.py`, ver [subtareas.md](subtareas.md).
 - **Periódicas**: RRULE + historial (`gtd/recurrence.py`, `gtd/views/periodic.py`, `/periodic/history`, deshacer la última ejecución).
@@ -247,9 +251,10 @@ Los escriben triggers de BD (`migrations/0008_registro_eventos_tareas.py`), así
 ### 4.2 Proyectos y Carpetas
 **Ubicación**: `gtd/views/projects.py`, `gtd/views/folders.py`
 
-- **Proyectos**: nombre, descripción, carpeta, archivado, tablero Kanban propio, exportar/importar.
+- **Proyectos**: nombre, descripción, fecha límite, carpeta, archivado, tablero Kanban propio, exportar/importar.
+- **Fecha límite** (`projects.deadline`, `gtd/deadlines.py`): nunca bloquea. `deadline_warning(task_id)` compara la fecha efectiva con la del proyecto y las rutas lo muestran como flash `warning` tras guardar: crear, alta rápida, editar, posponer, Procesar Inbox (destino proyecto) y duplicar; `api_task_move`/`api_task_duplicate` lo devuelven en `warning` y `drag_drop.js` lo muestra con `alert`. Editar proyecto avisa de cuántas tareas quedan después (`project_tasks_after`). `deadline_badge(task_id)` (perezoso, `tasks_past_deadline()`) marca las filas; `deadline_label(fecha)` da «quedan N días»/«vence hoy»/«vencida hace N días» en el detalle y el listado. Revisión: `projects_deadline_alerts()` (vencidas o en `DEADLINE_ALERT_DAYS`=7). Importaciones de Gmail/Calendar y el bot no avisan (solo la marca).
 - **Carpetas**: árbol ilimitado (`parent_id`).
-- **Drag & Drop**: tareas entre proyectos/carpetas/columnas Kanban.
+- **Drag & Drop**: tareas entre proyectos/carpetas/columnas Kanban. Con Ctrl o Alt (`wantsCopy` en `static/drag_drop.js`), soltar una tarea sobre un `.js-drop-target` de carpeta/proyecto la duplica (`POST /api/tasks/<id>/duplicate`) en vez de moverla; si la copia cae en la vista actual, recarga.
 - **Conversión carpeta ↔ proyecto** (menú Acciones del detalle):
   - `folder_convert_to_project`: crea el proyecto con el mismo nombre en la carpeta padre, pasa las tareas (`project_id=nuevo, folder_id=NULL`) y borra la carpeta. Se niega si tiene subcarpetas o proyectos (incluidos archivados/papelera).
   - `project_convert_to_folder`: solo proyectos activos. Crea la carpeta en la carpeta del proyecto, pasa las tareas (`folder_id=nueva, project_id=NULL`, limpia `project_board_status/order`) y borra el proyecto con `DELETE` (no papelera). Se pierden descripción y tablero.
@@ -308,6 +313,7 @@ Los escriben triggers de BD (`migrations/0008_registro_eventos_tareas.py`), así
 #### Feed ICS (`gtd/ics.py`, ruta en `gtd/views/extension.py`)
 - `GET /api/extension/calendar.ics?token=<token API>` (`require_api_token`; exento del login por el prefijo `/api/extension/`).
 - Tareas pendientes (no completadas, archivadas ni en papelera) con fecha efectiva; periódicas solo con su próxima fecha.
+- Además, un evento de día completo por fecha límite de proyecto activo (`UID:project-<id>-deadline@gtdapp`, «Fecha límite: <nombre>», `URL` al proyecto).
 - `build_ics()` (pura): con hora → `DTSTART/DTEND` en UTC (30 min, `TIMED_EVENT_MINUTES`); sin hora → `VALUE=DATE` de día completo; `UID:task-<id>@gtdapp`; `URL` a Editar tarea; escapado y plegado a 75 octetos según RFC 5545.
 
 #### Recordatorios y notificaciones
@@ -334,7 +340,7 @@ Lista completa y actualizada: `grep -rn "@app.route" gtd/views/ subtasks.py`. Re
 |--------|-------|
 | `inbox.py` | `GET /` · `GET /inbox/process` (`?restart=1`) · `POST /inbox/process/<id>` (`action`=done/next/delegate/schedule/move/someday/project/delete/skip) · `POST /api/inbox/destinations` · `POST /inbox/archive_completed_tasks` · `POST /inbox/empty` |
 | `lists.py` | `/today` · `/proximo` · `/agenda` · `/week` · `/next` · `/calendar` |
-| `tasks.py` | `POST /tasks/create` · `/tasks/quick_add` · `/tasks/<id>/edit` · `/delete` · `/toggle` · `/postpone` · `/unarchive` · `/convert_to_project` · `POST /api/tasks/<id>/move` · `GET /api/tasks/<id>/toggle_preview` |
+| `tasks.py` | `POST /tasks/create` · `/tasks/quick_add` · `/tasks/<id>/edit` · `/delete` · `/toggle` · `/postpone` · `/unarchive` · `/convert_to_project` · `/duplicate` · `POST /api/tasks/<id>/move` · `POST /api/tasks/<id>/duplicate` · `GET /api/tasks/<id>/toggle_preview` |
 | `subtasks.py` | `/tasks/<id>/subtasks` (+ `/add`) · `/subtasks/<id>/update` · `/toggle` · `/delete` |
 | `periodic.py` | `/periodic/history` · `/tasks/<id>/periodic-history` (+ `POST /undo-last`) |
 | `projects.py` | `/projects` · `/projects/<id>` · `/create` · `/edit` · `/move` · `/archive` · `/unarchive` · `/delete` · `/purge_tasks` · `/convert_to_folder` · `/export` · `/import` · `/board-toggle` · `/api/projects/<id>/board/...` · `/api/projects/<id>/reorder_tasks` · `/api/projects/<id>/move` |
@@ -529,7 +535,7 @@ En `gtd_roles` solo se guardan los roles que difieren del valor por defecto (cad
 - Tests existentes: ver `tests/` (nombre = área).
 - **Sin cobertura**: `gtd/filter_expr.py`, `gtd/kanban_board.py`, `gtd/recurrence.py` (salvo `next_due_date` con `BYDAY`/`INTERVAL`, en `test_recurrence_patterns.py`), búsqueda (`gtd/views/search.py`), bot de Telegram, sincronización con Calendar e importación de Gmail.
 - Validación rápida: `.venv/bin/python -c "import app"`.
-- Logs: `print()` en scripts CLI, `flash()` en web.
+- Logs: `print()` en scripts CLI, `flash()` en web (categorías `ok`, `error` y `warning`; esta última, ámbar, para avisos que no bloquean).
 
 ---
 

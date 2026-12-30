@@ -1,0 +1,7 @@
+12:30 INFO  Duplicar tarea y fecha límite de proyecto: diseño acordado con el propietario (botón en Editar tarea + Ctrl/Alt al arrastrar; copia etiquetas, fechas, subtareas, recurrencia y recordatorios; fecha límite solo avisa; visible en proyecto, listado, revisión e ICS). Vía Spec-less con F0006 y F0007.
+12:35 INFO  tests/test_task_duplicate.py, tests/test_project_deadline.py y casos nuevos en tests/test_drag_drop.js en rojo.
+12:45 WARN  La migración 0009 se aplicó sola en la BD real (12:45:05) al arrancar un proceso de Apache, sin aprobación. Registrado como I0006. Columna projects.deadline correcta; 0 proyectos con fecha límite.
+12:50 INFO  gtd/tasks_ops.duplicate_task, rutas task_duplicate/api_task_duplicate, gtd/deadlines.py, avisos flash «warning», marca ⚠ (deadline_badge), revisión (projects_deadline_alerts) y feed ICS con fechas límite.
+12:55 INFO  sql/esquema.sql: projects.deadline y versión 0009, comparado con SHOW CREATE TABLE (coincide). Plantillas compiladas sin errores.
+13:00 INFO  Suite completa: 420 tests Python OK (18 omitidos) y 10 ficheros de tests JS OK.
+13:10 INFO  touch wsgi.py con aprobación; login 200 y feed ICS sin token 401. Las vistas con sesión quedan para que las abra el propietario.

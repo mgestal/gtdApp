@@ -25,6 +25,7 @@ from gtd.recurrence import complete_recurring_task_run, recurring_effective_due_
 from gtd.calendar_sync import _mark_task_calendar_dirty
 from gtd.common import load_tags_map, next_project_task_sort_order, subdb
 from gtd.tasks_ops import complete_nonrecurring_task
+from gtd.deadlines import deadline_warning
 
 
 @app.route("/")
@@ -349,6 +350,10 @@ def inbox_process_action(task_id: int):
     if action in ("next", "delegate", "schedule") and not dest_type:
         skip_task()
     flash(messages[action], "ok")
+    if dest_type == "project":
+        warning = deadline_warning(task_id)
+        if warning:
+            flash(warning, "warning")
     return redirect(url_for("inbox_process"))
 
 

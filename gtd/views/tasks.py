@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 from flask import abort, flash, jsonify, redirect, render_template, request, url_for
 
-from reminders import db_time, scheduled_at
+from reminders import db_time, scheduled_at, utc_now
 from subtasks import parse_subtask_lines
 
 from gtd.config import load_config
@@ -36,11 +36,19 @@ from gtd.recurrence import (
 )
 from gtd.calendar_sync import _mark_task_calendar_dirty
 from gtd.common import next_project_task_sort_order
-from gtd.tasks_ops import complete_nonrecurring_task
+from gtd.tasks_ops import complete_nonrecurring_task, duplicate_task
+from gtd.deadlines import deadline_warning
 from gtd.context import inject_sidebar_counts
 from gtd.task_history import load_task_history
 from gtd.roles import role_tag
 from gtd.views.inbox import _convert_inbox_task_to_project
+
+
+def _flash_deadline_warning(task_id: int) -> None:
+    """Aviso (sin bloquear) si la tarea queda después de la fecha límite de su proyecto."""
+    message = deadline_warning(task_id)
+    if message:
+        flash(message, "warning")
 
 
 @app.route("/tasks/create", methods=["POST"])
@@ -163,6 +171,7 @@ def task_create():
             flash("Tarea creada.", "ok")
         else:
             flash("Tarea creada.", "ok")
+        _flash_deadline_warning(task_id)
 
     except Exception as e:
         rollback()
@@ -285,6 +294,7 @@ def task_quick_add():
         _mark_task_calendar_dirty(task_id, force_push_if_empty=True)
         commit()
         flash("Tarea creada.", "ok")
+        _flash_deadline_warning(task_id)
 
     except Exception as e:
         rollback()
@@ -518,6 +528,7 @@ def task_edit(task_id: int):
             _mark_task_calendar_dirty(task_id)
             commit()
             flash("Tarea actualizada.", "ok")
+            _flash_deadline_warning(task_id)
             return redirect(next_url)
 
         except Exception as e:
@@ -700,6 +711,7 @@ def task_postpone(task_id: int):
         _mark_task_calendar_dirty(task_id)
         commit()
         flash(f"Tarea pospuesta al {new_due.strftime('%d-%m-%Y')}.", "ok")
+        _flash_deadline_warning(task_id)
     except Exception as e:
         rollback()
         app.logger.exception("task_postpone failed for task_id=%s", task_id)
@@ -833,7 +845,8 @@ def api_task_move(task_id: int):
                 "UPDATE tasks SET project_id=%s, folder_id=NULL, sort_order=%s WHERE id=%s",
                 (target_id, next_project_task_sort_order(target_id), task_id),
             )
-            return jsonify({"ok": True, "message": "Tarea movida a proyecto", "counts": inject_sidebar_counts()["sidebar_counts"]})
+            return jsonify({"ok": True, "message": "Tarea movida a proyecto", "warning": deadline_warning(task_id),
+                            "counts": inject_sidebar_counts()["sidebar_counts"]})
 
         if target_type == "folder":
             folder = q1("SELECT id FROM folders WHERE id=%s", (target_id,))
@@ -851,6 +864,61 @@ def api_task_move(task_id: int):
         if getattr(e, "args", ()) and e.args[0] == 1020:
             return jsonify({"ok": False, "error": "La tarea cambió mientras se movía. Vuelve a intentarlo."}), 409
         return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@app.route("/tasks/<int:task_id>/duplicate", methods=["POST"])
+def task_duplicate(task_id: int):
+    """Duplica la tarea en su misma carpeta o proyecto y abre la copia para editarla."""
+    next_url = safe_next_url(request.form.get("next"), "home")
+    try:
+        new_id = duplicate_task(task_id, utc_now())
+        if new_id is not None:
+            _mark_task_calendar_dirty(new_id, force_push_if_empty=True)
+            commit()
+    except Exception as e:
+        rollback()
+        flash(f"No se pudo duplicar la tarea: {e}", "error")
+        return redirect(url_for("task_edit", task_id=task_id, next=next_url))
+    if new_id is None:
+        rollback()
+        abort(404)
+    flash("Tarea duplicada. Estás editando la copia.", "ok")
+    _flash_deadline_warning(new_id)
+    return redirect(url_for("task_edit", task_id=new_id, next=next_url))
+
+
+@app.route("/api/tasks/<int:task_id>/duplicate", methods=["POST"])
+def api_task_duplicate(task_id: int):
+    """Duplica la tarea (arrastre con Ctrl/Alt). Sin destino, la copia queda en el mismo sitio."""
+    payload = request.get_json(silent=True) or {}
+    target_type = (payload.get("target_type") or "").strip().lower()
+    target = None
+    if target_type:
+        try:
+            target_id = int(payload.get("target_id"))
+        except (TypeError, ValueError):
+            return jsonify({"ok": False, "error": "Destino inválido"}), 400
+        if target_type == "project":
+            valid = q1("SELECT id FROM projects WHERE id=%s AND archived=0 AND deleted_at IS NULL", (target_id,))
+        elif target_type == "folder":
+            valid = q1("SELECT id FROM folders WHERE id=%s", (target_id,))
+        else:
+            valid = None
+        if not valid:
+            return jsonify({"ok": False, "error": "Destino no válido"}), 400
+        target = (target_type, target_id)
+    try:
+        new_id = duplicate_task(task_id, utc_now(), target=target)
+        if new_id is None:
+            rollback()
+            return jsonify({"ok": False, "error": "Tarea no encontrada"}), 404
+        _mark_task_calendar_dirty(new_id, force_push_if_empty=True)
+        commit()
+    except Exception as e:
+        rollback()
+        return jsonify({"ok": False, "error": str(e)}), 500
+    return jsonify({"ok": True, "task_id": new_id, "warning": deadline_warning(new_id),
+                    "counts": inject_sidebar_counts()["sidebar_counts"]})
 
 
 @app.route("/api/tasks/<int:task_id>/toggle_preview")
